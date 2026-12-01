@@ -1,0 +1,31 @@
+# Танзимоти Render.com — сайт аз ин файл худкор сохта мешавад
+services:
+  - type: web
+    name: realphone
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true        # Render калиди махфиро худаш месозад
+      - key: ADMIN_EMAIL
+        value: admin@realphone.tj
+      - key: ADMIN_PASSWORD
+        sync: false                # Render ҳангоми сохтан паролро аз шумо мепурсад
+
+    # Барои он ки база ва расмҳо ҳангоми аз нав оғоз шудан нест нашаванд,
+    # нақшаи пулакӣ (Starter) ва диск лозим аст. Он гоҳ сатрҳои зеринро фаъол кунед
+    # ва "plan: free"-ро ба "plan: starter" иваз кунед:
+    # disk:
+    #   name: data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # ва ба envVars илова кунед:
+    #   - key: DATA_DIR
+    #     value: /var/data

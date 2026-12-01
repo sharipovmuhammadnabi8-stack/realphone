@@ -9,16 +9,25 @@ const db = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const PROD = process.env.NODE_ENV === 'production';
 const SECRET = process.env.JWT_SECRET || 'realphone-change-this-secret';
+if (PROD && !process.env.JWT_SECRET) console.warn('ОГОҲӢ: JWT_SECRET муқаррар нашудааст!');
 
+// Расмҳои боргузоришуда дар DATA_DIR/uploads (дар компютер — public/uploads)
+const UPLOAD_DIR = process.env.DATA_DIR ? path.join(db.DATA_DIR, 'uploads') : path.join(__dirname, 'public', 'uploads');
+require('fs').mkdirSync(UPLOAD_DIR, { recursive: true });
+
+app.set('trust proxy', 1);
 app.use(express.json());
 app.use(cookieParser());
+app.get('/healthz', (req, res) => res.send('ok'));
+app.use('/uploads', express.static(UPLOAD_DIR));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ---------- Боргузории расм ----------
 const upload = multer({
   storage: multer.diskStorage({
-    destination: path.join(__dirname, 'public', 'uploads'),
+    destination: UPLOAD_DIR,
     filename: (req, file, cb) =>
       cb(null, crypto.randomBytes(8).toString('hex') + path.extname(file.originalname).toLowerCase()),
   }),
@@ -31,7 +40,7 @@ const publicUser = (u) => u && { id: u.id, name: u.name, email: u.email, phone: 
 
 function setToken(res, user) {
   const token = jwt.sign({ id: user.id }, SECRET, { expiresIn: '7d' });
-  res.cookie('token', token, { httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 3600 * 1000 });
+  res.cookie('token', token, { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 7 * 24 * 3600 * 1000 });
 }
 
 function auth(req, res, next) {
@@ -79,7 +88,7 @@ app.post('/api/auth/login', wrap((req, res) => {
   res.json({ user: publicUser(user) });
 }));
 
-app.post('/api/auth/logout', (req, res) => { res.clearCookie('token'); res.json({ ok: true }); });
+app.post('/api/auth/logout', (req, res) => { res.clearCookie('token', { httpOnly: true, sameSite: 'lax', secure: PROD }); res.json({ ok: true }); });
 
 app.get('/api/auth/me', auth, (req, res) => res.json({ user: publicUser(req.user) }));
 

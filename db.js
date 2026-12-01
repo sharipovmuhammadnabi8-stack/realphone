@@ -3,7 +3,13 @@ const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 
-const db = new DatabaseSync(path.join(__dirname, 'realphone.db'));
+const fs = require('fs');
+
+// DATA_DIR — ҷое, ки база ва расмҳои боргузоришуда нигоҳ дошта мешаванд (дар хостинг — диски доимӣ)
+const DATA_DIR = process.env.DATA_DIR || __dirname;
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+const db = new DatabaseSync(path.join(DATA_DIR, 'realphone.db'));
 db.exec('PRAGMA foreign_keys = ON;');
 
 db.exec(`
@@ -72,11 +78,13 @@ for (const c of db.prepare('SELECT id, icon FROM categories').all()) {
   if (!ICON_KEYS.includes(c.icon)) db.prepare('UPDATE categories SET icon=? WHERE id=?').run(EMOJI_MAP[c.icon] || 'phone', c.id);
 }
 
-// Админи аввалин
+// Админи аввалин (дар хостинг email ва паролро тавассути ADMIN_EMAIL / ADMIN_PASSWORD диҳед)
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@realphone.tj').trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
 if (!db.prepare("SELECT id FROM users WHERE role='admin'").get()) {
   db.prepare('INSERT INTO users (name,email,phone,password,role) VALUES (?,?,?,?,?)')
-    .run('Админ', 'admin@realphone.tj', '+992000000000', bcrypt.hashSync('admin123', 10), 'admin');
-  console.log('Админ сохта шуд: admin@realphone.tj / admin123');
+    .run('Админ', ADMIN_EMAIL, '+992000000000', bcrypt.hashSync(ADMIN_PASSWORD, 10), 'admin');
+  console.log(`Админ сохта шуд: ${ADMIN_EMAIL}` + (process.env.ADMIN_PASSWORD ? '' : ' / admin123'));
 }
 
 // Маҳсулоти намунавӣ
@@ -114,4 +122,5 @@ for (const [name, [img, cat]] of Object.entries(SEED_EXTRA)) {
               WHERE name=? AND category_id IS NULL`).run(cat, name);
 }
 
+db.DATA_DIR = DATA_DIR;
 module.exports = db;
