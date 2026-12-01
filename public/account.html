@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кабинети ман — RealPhone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main class="container">
+    <div class="dash">
+      <aside class="card side" id="side"></aside>
+      <section id="panel"></section>
+    </div>
+  </main>
+  <div id="footer"></div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const panel = document.getElementById('panel');
+    let tab = location.hash.slice(1) || 'orders';
+
+    function renderSide() {
+      const items = [['orders', 'package', 'Фармоишҳои ман'], ['profile', 'user', 'Профил'], ['password', 'lock', 'Амният']];
+      document.getElementById('side').innerHTML = `
+        <div class="who"><span class="avatar">${esc(ME.name.trim()[0] || '?').toUpperCase()}</span>
+          <div><b>${esc(ME.name)}</b><small>${esc(ME.email)}</small></div></div>
+        ${items.map(([k, i, l]) => `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${icon(i, 18)} ${l}</button>`).join('')}
+        <div class="side-sep"></div>
+        <button class="danger" onclick="logout()">${icon('logout', 18)} Баромадан</button>`;
+    }
+
+    const tabs = {
+      async orders() {
+        const orders = await api('/api/orders/mine');
+        panel.innerHTML = `<div class="panel-head"><div><h2>Фармоишҳои ман</h2><p>Ҳамагӣ ${orders.length} фармоиш</p></div></div>` + (orders.length ? orders.map((o) => `
+          <div class="card order">
+            <div class="order-head">
+              <div><b>Фармоиши №${o.id}</b> <span class="muted">· ${date(o.created_at)}</span></div>
+              ${statusBadge(o.status)}
+            </div>
+            <div class="order-body">
+              <div class="order-info"><span>${icon('pin', 15)} ${esc(o.address)}</span><span>${icon('call', 15)} ${esc(o.phone)}</span></div>
+              ${o.items.map((i) => `<div class="order-line"><span>${esc(i.name)} × ${i.qty}</span><span>${money(i.price * i.qty)}</span></div>`).join('')}
+            </div>
+            <div class="order-foot">
+              ${o.status === 'new' ? `<button class="btn btn-sm btn-outline" data-cancel="${o.id}">${icon('x', 14)} Бекор кардан</button>` : '<span></span>'}
+              <b>${money(o.total)}</b>
+            </div>
+          </div>`).join('')
+          : `<div class="card">${emptyState('package', 'Ҳоло фармоиш надоред', 'Пас аз харид фармоишҳои шумо дар ин ҷо намоён мешаванд.', '<a href="/" class="btn">Ба каталог</a>')}</div>`);
+      },
+      profile() {
+        panel.innerHTML = `
+          <div class="panel-head"><div><h2>Профил</h2><p>Маълумоти шахсии шумо</p></div></div>
+          <form class="card card-pad" id="pf" style="max-width:560px">
+            <div class="field"><label>Ному насаб</label><input name="name" required value="${esc(ME.name)}"></div>
+            <div class="field"><label>Email</label><input value="${esc(ME.email)}" disabled></div>
+            <div class="field"><label>Телефон</label><input name="phone" value="${esc(ME.phone)}"></div>
+            <p class="muted" style="font-size:13px;margin:0 0 18px">Аъзо аз ${date(ME.created_at)}</p>
+            <button class="btn">Нигоҳ доштан</button>
+          </form>`;
+        document.getElementById('pf').onsubmit = async (e) => {
+          e.preventDefault();
+          try { ME = (await api('/api/me', { method: 'PUT', body: Object.fromEntries(new FormData(e.target)) })).user; renderSide(); toast('Маълумот нигоҳ дошта шуд'); }
+          catch (err) { toast(err.message, true); }
+        };
+      },
+      password() {
+        panel.innerHTML = `
+          <div class="panel-head"><div><h2>Амният</h2><p>Иваз кардани парол</p></div></div>
+          <form class="card card-pad" id="pw" style="max-width:560px">
+            <div class="field"><label>Пароли ҷорӣ</label><input name="password" type="password" required></div>
+            <div class="field"><label>Пароли нав</label><input name="newPassword" type="password" minlength="6" required placeholder="Камаш 6 аломат"></div>
+            <button class="btn">Иваз кардани парол</button>
+          </form>`;
+        document.getElementById('pw').onsubmit = async (e) => {
+          e.preventDefault();
+          try { await api('/api/me', { method: 'PUT', body: Object.fromEntries(new FormData(e.target)) }); e.target.reset(); toast('Парол иваз шуд'); }
+          catch (err) { toast(err.message, true); }
+        };
+      },
+    };
+
+    function show(t) {
+      tab = tabs[t] ? t : 'orders';
+      history.replaceState(null, '', '#' + tab);
+      renderSide();
+      Promise.resolve(tabs[tab]()).catch((err) => toast(err.message, true));
+    }
+
+    document.getElementById('side').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]'); if (b) show(b.dataset.tab);
+    });
+    panel.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-cancel]'); if (!b) return;
+      if (!confirm('Фармоишро бекор кунем?')) return;
+      try { await api(`/api/orders/${b.dataset.cancel}/cancel`, { method: 'POST' }); toast('Фармоиш бекор шуд'); tabs.orders(); }
+      catch (err) { toast(err.message, true); }
+    });
+
+    renderLayout().then((me) => { if (!me) location.href = '/login.html?next=/account.html'; else show(tab); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Телефон — RealPhone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main class="container" id="pd"></main>
+  <div id="footer"></div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    let qty = 1;
+    const root = document.getElementById('pd');
+    async function main() {
+      renderLayout();
+      const id = new URLSearchParams(location.search).get('id');
+      let p;
+      try { p = await api('/api/products/' + id); }
+      catch (e) { root.innerHTML = `<div class="card" style="margin:40px 0">${emptyState('phone', 'Телефон ёфт нашуд', esc(e.message), '<a href="/" class="btn">Ба каталог</a>')}</div>`; return; }
+      document.title = p.name + ' — RealPhone';
+      const specs = [['Экран', p.screen], ['Протсессор', p.cpu], ['Хотираи оперативӣ', p.ram],
+        ['Хотираи доимӣ', p.storage], ['Камера', p.camera], ['Батарея', p.battery]].filter((s) => s[1]);
+      const sale = p.old_price && p.old_price > p.price;
+      root.innerHTML = `
+        <nav class="crumbs">
+          <a href="/">Каталог</a><span>/</span>
+          ${p.category_name ? `<a href="/?category=${p.category_id}#catalog">${esc(p.category_name)}</a><span>/</span>` : ''}
+          <span style="color:var(--text)">${esc(p.name)}</span>
+        </nav>
+        <div class="pd">
+          <div class="card pd-img"><img src="${phoneImg(p)}" alt="${esc(p.name)}"></div>
+          <div>
+            <span class="product-meta">${esc(p.brand)}</span>
+            <h1>${esc(p.name)}</h1>
+            <p class="pd-desc">${esc(p.description)}</p>
+            <div class="price">${money(p.price)}${sale ? `<s>${money(p.old_price)}</s>` : ''}</div>
+            <span class="stock ${p.stock > 0 ? 'in' : 'out'}">${p.stock > 0 ? `Дар анбор: ${p.stock} адад` : 'Тамом шуд'}</span>
+            ${p.stock > 0 ? `
+            <div class="buy-row">
+              <div class="qty"><button id="minus" aria-label="Кам">${icon('minus', 16)}</button><span id="qty">1</span><button id="plus" aria-label="Зиёд">${icon('plus', 16)}</button></div>
+              <button class="btn btn-lg" id="add">${icon('cart', 18)} Ба сабад</button>
+              <button class="btn btn-lg btn-outline" id="buy">Ҳозир харидан</button>
+            </div>` : '<div style="height:24px"></div>'}
+            ${specs.length ? `<h3 class="specs-title">Хусусиятҳо</h3><table class="specs">${specs.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : ''}
+            <div class="assure">
+              <div>${icon('shield', 18)} Кафолат 12 моҳ</div>
+              <div>${icon('truck', 18)} Расонидани ройгон</div>
+              <div>${icon('refresh', 18)} Баргардонидан 14 рӯз</div>
+            </div>
+          </div>
+        </div>`;
+      if (p.stock > 0) {
+        const q = document.getElementById('qty');
+        document.getElementById('minus').onclick = () => { qty = Math.max(1, qty - 1); q.textContent = qty; };
+        document.getElementById('plus').onclick = () => { qty = Math.min(p.stock, qty + 1); q.textContent = qty; };
+        document.getElementById('add').onclick = () => { Cart.add(p, qty); toast('Ба сабад илова шуд'); };
+        document.getElementById('buy').onclick = () => { Cart.add(p, qty); location.href = '/cart.html'; };
+      }
+    }
+    main();
+  </script>
+</body>
+</html>

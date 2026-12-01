@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="tg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Панели идора — RealPhone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main class="container">
+    <div class="dash">
+      <aside class="card side" id="side"></aside>
+      <section id="panel"></section>
+    </div>
+  </main>
+
+  <!-- Модали маҳсулот -->
+  <div class="modal" id="modal">
+    <form class="card modal-box" id="pform">
+      <div class="modal-head"><h3 id="mtitle">Маҳсулоти нав</h3><button type="button" class="icon-btn" id="mx" aria-label="Пӯшидан"></button></div>
+      <input type="hidden" name="id">
+      <div class="grid-2">
+        <div class="field"><label>Ном *</label><input name="name" required></div>
+        <div class="field"><label>Бренд *</label><input name="brand" required list="brandList"></div>
+      </div>
+      <div class="field"><label>Категория</label><select name="category_id" id="catSelect"></select></div>
+      <datalist id="brandList"><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>Google</option><option>Honor</option></datalist>
+      <div class="grid-3">
+        <div class="field"><label>Нарх (смн) *</label><input name="price" type="number" min="0" step="1" required></div>
+        <div class="field"><label>Нархи кӯҳна</label><input name="old_price" type="number" min="0" step="1"></div>
+        <div class="field"><label>Дар анбор</label><input name="stock" type="number" min="0" value="0"></div>
+      </div>
+      <div class="field">
+        <label>Расм</label>
+        <div class="img-preview">
+          <img id="imgPrev" alt="">
+          <label class="btn btn-outline btn-sm upload-btn" id="uploadLbl"><input type="file" id="imgFile" accept="image/*"></label>
+        </div>
+        <input name="image" placeholder="ё суроғаи (URL) расм" style="margin-top:10px">
+      </div>
+      <div class="field"><label>Тавсиф</label><textarea name="description" rows="3"></textarea></div>
+      <div class="grid-2">
+        <div class="field"><label>Экран</label><input name="screen"></div>
+        <div class="field"><label>Протсессор</label><input name="cpu"></div>
+        <div class="field"><label>RAM</label><input name="ram"></div>
+        <div class="field"><label>Хотира</label><input name="storage"></div>
+        <div class="field"><label>Камера</label><input name="camera"></div>
+        <div class="field"><label>Батарея</label><input name="battery"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="mclose">Бекор</button>
+        <button class="btn">Нигоҳ доштан</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const panel = document.getElementById('panel');
+    const modal = document.getElementById('modal');
+    const pform = document.getElementById('pform');
+    let tab = location.hash.slice(1) || 'dashboard';
+    let products = [];
+    let categories = [];
+
+    document.getElementById('mx').innerHTML = icon('x', 18);
+    document.getElementById('uploadLbl').insertAdjacentHTML('afterbegin', icon('image', 16) + ' Боргузории расм');
+
+    function renderSide() {
+      const items = [['dashboard', 'chart', 'Шарҳи умумӣ'], ['products', 'phone', 'Маҳсулот'], ['categories', 'folder', 'Категорияҳо'],
+        ['orders', 'package', 'Фармоишҳо'], ['users', 'users', 'Корбарон']];
+      document.getElementById('side').innerHTML = `
+        <div class="who"><span class="avatar">${icon('shield', 18)}</span>
+          <div><b>${esc(ME.name)}</b><small>Администратор</small></div></div>
+        ${items.map(([k, i, l]) => `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${icon(i, 18)} ${l}</button>`).join('')}
+        <div class="side-sep"></div>
+        <button class="danger" onclick="logout()">${icon('logout', 18)} Баромадан</button>`;
+    }
+
+    const statusSelect = (o) => o.status === 'cancelled' ? statusBadge(o.status) :
+      `<select data-status="${o.id}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+
+    const actionBtns = (editAttr, delAttr) => `<div class="actions">
+      <button class="icon-btn" ${editAttr} title="Таҳрир">${icon('edit', 16)}</button>
+      <button class="icon-btn danger" ${delAttr} title="Нест кардан">${icon('trash', 16)}</button></div>`;
+
+    const tabs = {
+      async dashboard() {
+        const s = await api('/api/admin/stats');
+        const stat = (ico, label, val, sub = '') => `<div class="card stat"><div class="stat-ico">${icon(ico, 20)}</div>
+          <div><small>${label}</small><b>${val}</b>${sub ? `<em>${sub}</em>` : ''}</div></div>`;
+        panel.innerHTML = `
+          <div class="panel-head"><div><h2>Шарҳи умумӣ</h2><p>Ҳолати мағоза дар як нигоҳ</p></div></div>
+          <div class="stats">
+            ${stat('money', 'Даромад', money(s.revenue), 'аз фармоишҳои супоридашуда')}
+            ${stat('package', 'Фармоишҳо', s.orders, s.newOrders + ' нав')}
+            ${stat('phone', 'Маҳсулот', s.products)}
+            ${stat('users', 'Корбарон', s.users)}
+          </div>
+          <div class="grid-2" style="gap:20px;align-items:start">
+            <div class="card">
+              <div class="card-head"><h3>${icon('clock', 18)} Фармоишҳои охирин</h3><button class="btn btn-sm btn-ghost" data-tab-go="orders">Ҳама</button></div>
+              <div class="table-wrap"><table class="tbl"><tbody>
+                ${s.recent.length ? s.recent.map((o) => `<tr><td><b>№${o.id}</b></td><td>${esc(o.user_name)}</td><td>${money(o.total)}</td><td>${statusBadge(o.status)}</td></tr>`).join('')
+                  : '<tr><td class="muted">Ҳоло фармоиш нест</td></tr>'}
+              </tbody></table></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>${icon('alert', 18)} Дар анбор кам мондааст</h3></div>
+              <div class="table-wrap"><table class="tbl"><tbody>
+                ${s.lowStock.length ? s.lowStock.map((p) => `<tr><td>${esc(p.name)}</td><td style="text-align:right"><b style="color:${p.stock ? 'var(--warning)' : 'var(--danger)'}">${p.stock} адад</b></td></tr>`).join('')
+                  : '<tr><td class="muted">Ҳамаи маҳсулот кофӣ аст</td></tr>'}
+              </tbody></table></div>
+            </div>
+          </div>`;
+      },
+
+      async products() {
+        [products, categories] = await Promise.all([api('/api/products'), api('/api/categories')]);
+        panel.innerHTML = `
+          <div class="panel-head"><div><h2>Маҳсулот</h2><p>${products.length} модел дар каталог</p></div>
+            <button class="btn" id="addP">${icon('plus', 16)} Илова кардан</button></div>
+          <div class="card table-wrap"><table class="tbl">
+            <thead><tr><th></th><th>Ном</th><th>Бренд</th><th>Категория</th><th>Нарх</th><th>Анбор</th><th></th></tr></thead>
+            <tbody>${products.map((p) => `
+              <tr>
+                <td><img class="thumb" src="${phoneImg(p)}" alt=""></td>
+                <td><b>${esc(p.name)}</b><br><small class="muted">${esc([p.ram, p.storage].filter(Boolean).join(' · '))}</small></td>
+                <td>${esc(p.brand)}</td>
+                <td>${p.category_name ? `<span class="cell-ico">${icon(p.category_icon, 16)}${esc(p.category_name)}</span>` : '<span class="muted">—</span>'}</td>
+                <td>${money(p.price)}</td>
+                <td><b style="color:${p.stock < 5 ? 'var(--danger)' : 'inherit'}">${p.stock}</b></td>
+                <td>${actionBtns(`data-edit="${p.id}"`, `data-delp="${p.id}"`)}</td>
+              </tr>`).join('')}</tbody>
+          </table></div>`;
+        document.getElementById('addP').onclick = () => openModal();
+      },
+
+      async categories() {
+        categories = await api('/api/categories');
+        panel.innerHTML = `
+          <div class="panel-head"><div><h2>Категорияҳо</h2><p>Гурӯҳбандии телефонҳо дар каталог</p></div></div>
+          <form class="card card-pad" id="cform" style="margin-bottom:20px">
+            <input type="hidden" name="id">
+            <div class="cat-form">
+              <div class="field" style="margin:0"><label>Номи категория</label><input name="name" required placeholder="масалан: Аксессуарҳо"></div>
+              <div class="field" style="margin:0"><label>Тартиб</label><input name="sort" type="number" value="0"></div>
+              <div style="display:flex;gap:8px">
+                <button class="btn" id="cSave">${icon('plus', 16)} Илова</button>
+                <button type="button" class="btn btn-ghost" id="cCancel" style="display:none">Бекор</button>
+              </div>
+            </div>
+            <div class="field" style="margin:16px 0 0"><label>Иконка</label>
+              <div class="icon-pick">${CATEGORY_ICONS.map((k, i) => `<label title="${k}"><input type="radio" name="icon" value="${k}" ${i === 0 ? 'checked' : ''}><span>${icon(k, 18)}</span></label>`).join('')}</div>
+            </div>
+          </form>
+          <div class="card table-wrap"><table class="tbl">
+            <thead><tr><th>Категория</th><th>Тартиб</th><th>Маҳсулот</th><th></th></tr></thead>
+            <tbody>${categories.length ? categories.map((c) => `
+              <tr>
+                <td><span class="cell-ico"><span class="cat-ico">${icon(c.icon, 18)}</span><b>${esc(c.name)}</b></span></td>
+                <td>${c.sort}</td>
+                <td>${c.count}</td>
+                <td>${actionBtns(`data-editc="${c.id}"`, `data-delc="${c.id}"`)}</td>
+              </tr>`).join('') : '<tr><td class="muted">Ҳоло категория нест</td></tr>'}</tbody>
+          </table></div>`;
+        const cf = document.getElementById('cform');
+        cf.onsubmit = async (e) => {
+          e.preventDefault();
+          const d = Object.fromEntries(new FormData(cf));
+          try {
+            if (d.id) await api('/api/admin/categories/' + d.id, { method: 'PUT', body: d });
+            else await api('/api/admin/categories', { method: 'POST', body: d });
+            toast('Категория нигоҳ дошта шуд'); tabs.categories();
+          } catch (err) { toast(err.message, true); }
+        };
+        document.getElementById('cCancel').onclick = () => tabs.categories();
+      },
+
+      async orders() {
+        const orders = await api('/api/admin/orders');
+        panel.innerHTML = `<div class="panel-head"><div><h2>Фармоишҳо</h2><p>Ҳамагӣ ${orders.length} фармоиш</p></div></div>` + (orders.length ? orders.map((o) => `
+          <div class="card order">
+            <div class="order-head">
+              <div><b>Фармоиши №${o.id}</b> <span class="muted">· ${date(o.created_at)}</span></div>
+              ${statusSelect(o)}
+            </div>
+            <div class="order-body">
+              <div class="order-info">
+                <span>${icon('user', 15)} <b>${esc(o.user_name)}</b></span>
+                <span>${icon('mail', 15)} ${esc(o.user_email)}</span>
+                <span>${icon('call', 15)} ${esc(o.phone)}</span>
+                <span>${icon('pin', 15)} ${esc(o.address)}</span>
+                ${o.note ? `<span>${icon('message', 15)} ${esc(o.note)}</span>` : ''}
+              </div>
+              ${o.items.map((i) => `<div class="order-line"><span>${esc(i.name)} × ${i.qty}</span><span>${money(i.price * i.qty)}</span></div>`).join('')}
+            </div>
+            <div class="order-foot"><span class="muted">Ҳамагӣ</span><b>${money(o.total)}</b></div>
+          </div>`).join('') : `<div class="card">${emptyState('package', 'Ҳоло фармоиш нест')}</div>`);
+      },
+
+      async users() {
+        const users = await api('/api/admin/users');
+        panel.innerHTML = `
+          <div class="panel-head"><div><h2>Корбарон</h2><p>${users.length} ҳисоби сабтшуда</p></div></div>
+          <div class="card table-wrap"><table class="tbl">
+            <thead><tr><th>Корбар</th><th>Тамос</th><th>Фармоиш</th><th>Нақш</th><th></th></tr></thead>
+            <tbody>${users.map((u) => `
+              <tr>
+                <td><span class="cell-ico"><span class="avatar" style="width:34px;height:34px;font-size:13px">${esc(u.name.trim()[0] || '?').toUpperCase()}</span>
+                  <span><b>${esc(u.name)}</b><br><small class="muted">${date(u.created_at)}</small></span></span></td>
+                <td>${esc(u.email)}<br><small class="muted">${esc(u.phone)}</small></td>
+                <td>${u.orders}</td>
+                <td><span class="role ${u.role}">${u.role === 'admin' ? 'Админ' : 'Корбар'}</span></td>
+                <td><div class="actions">${u.id === ME.id ? '<small class="muted">шумо</small>' : `
+                  <button class="btn btn-sm btn-ghost" data-role="${u.id}" data-to="${u.role === 'admin' ? 'user' : 'admin'}">
+                    ${icon(u.role === 'admin' ? 'arrowDown' : 'arrowUp', 14)} ${u.role === 'admin' ? 'Корбар кардан' : 'Админ кардан'}</button>
+                  <button class="icon-btn danger" data-delu="${u.id}" title="Нест кардан">${icon('trash', 16)}</button>`}
+                </div></td>
+              </tr>`).join('')}</tbody>
+          </table></div>`;
+      },
+    };
+
+    // ---------- Модал ----------
+    const imgPrev = document.getElementById('imgPrev');
+    function openModal(p = {}) {
+      pform.reset();
+      document.getElementById('mtitle').textContent = p.id ? 'Таҳрири маҳсулот' : 'Маҳсулоти нав';
+      document.getElementById('catSelect').innerHTML = '<option value="">— Бе категория —</option>' +
+        categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+      for (const el of pform.elements) if (el.name) el.value = p[el.name] ?? (el.name === 'stock' ? 0 : '');
+      imgPrev.src = phoneImg({ brand: p.brand || '', image: p.image });
+      modal.classList.add('open');
+    }
+    const closeModal = () => modal.classList.remove('open');
+    document.getElementById('mclose').onclick = closeModal;
+    document.getElementById('mx').onclick = closeModal;
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+    pform.elements.image.addEventListener('input', (e) => { imgPrev.src = phoneImg({ brand: '', image: e.target.value }); });
+
+    document.getElementById('imgFile').onchange = async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const fd = new FormData(); fd.append('image', file);
+      try { const { url } = await api('/api/admin/upload', { method: 'POST', body: fd }); pform.elements.image.value = url; imgPrev.src = url; toast('Расм бор шуд'); }
+      catch (err) { toast(err.message, true); }
+    };
+
+    pform.onsubmit = async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(pform));
+      try {
+        if (data.id) await api('/api/admin/products/' + data.id, { method: 'PUT', body: data });
+        else await api('/api/admin/products', { method: 'POST', body: data });
+        closeModal(); toast('Маҳсулот нигоҳ дошта шуд'); tabs.products();
+      } catch (err) { toast(err.message, true); }
+    };
+
+    // ---------- Амалҳо ----------
+    panel.addEventListener('click', async (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      try {
+        if (b.dataset.tabGo) show(b.dataset.tabGo);
+        else if (b.dataset.editc) {
+          const c = categories.find((x) => x.id == b.dataset.editc);
+          const cf = document.getElementById('cform');
+          cf.elements.id.value = c.id; cf.elements.name.value = c.name; cf.elements.sort.value = c.sort;
+          const r = cf.querySelector(`input[name="icon"][value="${c.icon}"]`); if (r) r.checked = true;
+          document.getElementById('cSave').innerHTML = 'Нигоҳ доштан';
+          document.getElementById('cCancel').style.display = '';
+          cf.scrollIntoView({ behavior: 'smooth' }); cf.elements.name.focus();
+        } else if (b.dataset.delc) {
+          if (!confirm('Категорияро нест кунем? Маҳсулоташ нест намешаванд, танҳо бе категория мемонанд.')) return;
+          await api('/api/admin/categories/' + b.dataset.delc, { method: 'DELETE' }); toast('Категория нест карда шуд'); tabs.categories();
+        } else if (b.dataset.edit) openModal(products.find((p) => p.id == b.dataset.edit));
+        else if (b.dataset.delp) {
+          if (!confirm('Ин маҳсулотро нест кунем?')) return;
+          await api('/api/admin/products/' + b.dataset.delp, { method: 'DELETE' }); toast('Маҳсулот нест карда шуд'); tabs.products();
+        } else if (b.dataset.role) {
+          await api('/api/admin/users/' + b.dataset.role, { method: 'PUT', body: { role: b.dataset.to } }); toast('Нақш иваз шуд'); tabs.users();
+        } else if (b.dataset.delu) {
+          if (!confirm('Ин корбар ва ҳамаи фармоишҳояшро нест кунем?')) return;
+          await api('/api/admin/users/' + b.dataset.delu, { method: 'DELETE' }); toast('Корбар нест карда шуд'); tabs.users();
+        }
+      } catch (err) { toast(err.message, true); }
+    });
+    panel.addEventListener('change', async (e) => {
+      const s = e.target.closest('[data-status]'); if (!s) return;
+      if (s.value === 'cancelled' && !confirm('Фармоишро бекор кунем? Маҳсулот ба анбор бармегардад.')) { tabs.orders(); return; }
+      try { await api('/api/admin/orders/' + s.dataset.status, { method: 'PUT', body: { status: s.value } }); toast('Ҳолати фармоиш иваз шуд'); tabs.orders(); }
+      catch (err) { toast(err.message, true); }
+    });
+
+    function show(t) {
+      tab = tabs[t] ? t : 'dashboard';
+      history.replaceState(null, '', '#' + tab);
+      renderSide();
+      tabs[tab]().catch((err) => toast(err.message, true));
+    }
+    document.getElementById('side').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]'); if (b) show(b.dataset.tab);
+    });
+
+    renderLayout().then((me) => {
+      if (!me) location.href = '/login.html?next=/admin.html';
+      else if (me.role !== 'admin') location.href = '/';
+      else show(tab);
+    });
+  </script>
+</body>
+</html>
