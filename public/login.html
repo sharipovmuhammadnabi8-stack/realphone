@@ -6,7 +6,7 @@
   <title>Ворид шудан — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="header"></div>
@@ -19,15 +19,15 @@
         <div class="field"><label>Парол</label><input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"></div>
         <button class="btn btn-block btn-lg">Ворид шудан</button>
       </form>
-      <div class="auth-foot">Ҳисоб надоред? <a href="/register.html">Бақайдгирӣ</a></div>
+      <div class="auth-foot">Ҳисоб надоред? <a href="register.html">Бақайдгирӣ</a></div>
     </div>
   </main>
   <div id="footer"></div>
 
-  <script src="/js/common.js"></script>
+  <script src="js/common.js"></script>
   <script>
     const next = new URLSearchParams(location.search).get('next');
-    const go = (u) => location.href = next && next.startsWith('/') ? next : (u.role === 'admin' ? '/admin.html' : '/account.html');
+    const go = (u) => location.href = next && /^[a-z]+.html$/.test(next) ? next : (u.role === 'admin' ? 'admin.html' : 'account.html');
     renderLayout().then((me) => { if (me) go(me); });
     document.getElementById('form').onsubmit = async (e) => {
       e.preventDefault();

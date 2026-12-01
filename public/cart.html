@@ -6,14 +6,14 @@
   <title>Сабад — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="header"></div>
   <main class="container" id="main"></main>
   <div id="footer"></div>
 
-  <script src="/js/common.js"></script>
+  <script src="js/common.js"></script>
   <script>
     const main = document.getElementById('main');
 
@@ -21,7 +21,7 @@
       const items = Cart.get();
       if (!items.length) {
         main.innerHTML = `<div class="card" style="margin:40px 0">${emptyState('cart', 'Сабад холӣ аст',
-          'Аз каталог телефони дилхоҳро интихоб кунед.', `<a href="/" class="btn">${icon('arrowLeft', 16)} Ба каталог</a>`)}</div>`;
+          'Аз каталог телефони дилхоҳро интихоб кунед.', `<a href="index.html" class="btn">${icon('arrowLeft', 16)} Ба каталог</a>`)}</div>`;
         return;
       }
       main.innerHTML = `
@@ -34,7 +34,7 @@
                   <img src="${phoneImg(i)}" alt="">
                   <div>
                     <span class="product-meta">${esc(i.brand)}</span>
-                    <div class="product-name"><a href="/product.html?id=${i.id}">${esc(i.name)}</a></div>
+                    <div class="product-name"><a href="product.html?id=${i.id}">${esc(i.name)}</a></div>
                     <span class="muted">${money(i.price)}</span>
                   </div>
                   <div class="qty sm"><button data-dec="${i.id}" aria-label="Кам">${icon('minus', 14)}</button><span>${i.qty}</span><button data-inc="${i.id}" aria-label="Зиёд">${icon('plus', 14)}</button></div>
@@ -57,7 +57,7 @@
       const box = document.getElementById('checkout');
       if (!ME) {
         box.innerHTML = `<p class="muted" style="margin-top:0">Барои фармоиш додан ба ҳисоби худ ворид шавед.</p>
-          <a class="btn btn-block" href="/login.html?next=/cart.html">${icon('login', 16)} Ворид шудан</a>`;
+          <a class="btn btn-block" href="login.html?next=cart.html">${icon('login', 16)} Ворид шудан</a>`;
         return;
       }
       box.innerHTML = `
@@ -75,7 +75,7 @@
           Cart.clear();
           main.innerHTML = `<div class="card" style="margin:40px 0">${emptyState('check', `Фармоиши №${r.id} қабул шуд`,
             `Ҳамагӣ: <b>${money(r.total)}</b>. Мутахассиси мо ба зудӣ бо шумо тамос мегирад.`,
-            `<a href="/account.html" class="btn">${icon('package', 16)} Фармоишҳои ман</a>`)}</div>`;
+            `<a href="account.html" class="btn">${icon('package', 16)} Фармоишҳои ман</a>`)}</div>`;
         } catch (err) { toast(err.message, true); }
       };
     }

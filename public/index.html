@@ -6,7 +6,7 @@
   <title>RealPhone — Смартфонҳои аслӣ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="header"></div>
@@ -18,7 +18,7 @@
         <p>Apple, Samsung, Xiaomi, Google ва дигар брендҳо. Расонидан дар ҳамон рӯз ва пардохт ҳангоми гирифтан.</p>
         <div class="hero-actions">
           <a href="#catalog" class="btn btn-lg btn-light" id="heroCta"></a>
-          <a href="/register.html" class="btn btn-lg btn-line">Бақайдгирӣ</a>
+          <a href="register.html" class="btn btn-lg btn-line">Бақайдгирӣ</a>
         </div>
         <div class="hero-stats">
           <div><b id="statProducts">—</b><small>Модел дар анбор</small></div>
@@ -27,8 +27,8 @@
         </div>
       </div>
       <div class="hero-visual">
-        <img class="a" src="/img/phones/iphone-16-pro.jpg" alt="">
-        <img class="b" src="/img/phones/galaxy-s24-ultra.jpg" alt="">
+        <img class="a" src="img/phones/iphone-16-pro.jpg" alt="">
+        <img class="b" src="img/phones/galaxy-s24-ultra.jpg" alt="">
       </div>
     </section>
 
@@ -56,7 +56,7 @@
   </main>
   <div id="footer"></div>
 
-  <script src="/js/common.js"></script>
+  <script src="js/common.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     let brand = '';
@@ -89,7 +89,7 @@
     function card(p) {
       const sale = p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
       return `
-        <a class="card product" href="/product.html?id=${p.id}">
+        <a class="card product" href="product.html?id=${p.id}">
           <div class="product-img">
             ${sale ? `<span class="badge">−${sale}%</span>` : ''}
             <img src="${phoneImg(p)}" alt="${esc(p.name)}" loading="lazy">
@@ -124,7 +124,7 @@
     $('cats').addEventListener('click', (e) => {
       const b = e.target.closest('[data-cat]'); if (!b) return;
       category = b.dataset.cat;
-      history.replaceState(null, '', category ? '?category=' + category + '#catalog' : '/#catalog');
+      history.replaceState(null, '', category ? '?category=' + category + '#catalog' : location.pathname + '#catalog');
       loadCats(); load();
     });
     $('brands').addEventListener('click', (e) => {

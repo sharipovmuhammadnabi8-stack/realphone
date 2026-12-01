@@ -7,7 +7,7 @@
   <title>Панели идора — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="header"></div>
@@ -58,7 +58,7 @@
     </form>
   </div>
 
-  <script src="/js/common.js"></script>
+  <script src="js/common.js"></script>
   <script>
     const panel = document.getElementById('panel');
     const modal = document.getElementById('modal');
@@ -307,8 +307,8 @@
     });
 
     renderLayout().then((me) => {
-      if (!me) location.href = '/login.html?next=/admin.html';
-      else if (me.role !== 'admin') location.href = '/';
+      if (!me) location.href = 'login.html?next=admin.html';
+      else if (me.role !== 'admin') location.href = 'index.html';
       else show(tab);
     });
   </script>

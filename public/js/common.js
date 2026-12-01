@@ -51,6 +51,10 @@ function icon(name, size = 20, cls = '') {
     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.phone}</svg>`;
 }
 
+// Дар GitHub Pages сервер нест — API дар худи браузер кор мекунад (js/static-api.js)
+const STATIC = location.hostname.endsWith('github.io');
+if (STATIC) document.write('<script src="js/static-api.js"><\/script>');
+
 // ---------- Ёрирасонҳои умумӣ ----------
 async function api(url, opts = {}) {
   const o = { headers: {}, ...opts };
@@ -58,6 +62,7 @@ async function api(url, opts = {}) {
     o.headers['Content-Type'] = 'application/json';
     o.body = JSON.stringify(o.body);
   }
+  if (STATIC) return StaticAPI.handle(url, opts);
   const res = await fetch(url, o);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Хатогӣ рух дод');
@@ -80,7 +85,7 @@ const emptyState = (ico, title, text = '', action = '') =>
 
 // Расми пешфарз барои телефон (SVG), агар расм набошад
 function phoneImg(p) {
-  if (p.image) return p.image;
+  if (p.image) return p.image.replace(/^\/(?=img\/|uploads\/)/, '');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
     <rect x="100" y="35" width="100" height="230" rx="20" fill="#f1f3f8" stroke="#cdd2de" stroke-width="3"/>
     <rect x="132" y="47" width="36" height="8" rx="4" fill="#cdd2de"/>
@@ -128,15 +133,15 @@ async function loadMe() {
 }
 async function logout() {
   await api('/api/auth/logout', { method: 'POST' });
-  location.href = '/';
+  location.href = 'index.html';
 }
 
-const LOGO = `<a href="/" class="logo"><span class="logo-mark">${icon('phone', 18)}</span><span>Real<b>Phone</b></span></a>`;
+const LOGO = `<a href="index.html" class="logo"><span class="logo-mark">${icon('phone', 18)}</span><span>Real<b>Phone</b></span></a>`;
 
 // ---------- Header / Footer ----------
 async function renderLayout() {
   await loadMe();
-  const here = location.pathname;
+  const here = location.pathname.split('/').pop() || 'index.html';
   const link = (href, label, ico) =>
     `<a href="${href}" class="${here === href ? 'active' : ''}">${icon(ico, 18)}<span class="lbl">${label}</span></a>`;
   const h = document.getElementById('header');
@@ -144,9 +149,9 @@ async function renderLayout() {
     <header class="header"><div class="container">
       ${LOGO}
       <nav class="nav">
-        ${link('/', 'Каталог', 'grid')}
-        <a href="/cart.html" class="nav-cart ${here === '/cart.html' ? 'active' : ''}">${icon('cart', 18)}<span class="lbl">Сабад</span><span class="cart-badge" id="cartBadge"></span></a>
-        ${ME ? link('/account.html', esc(ME.name.split(' ')[0]), 'user') : `<a href="/login.html" class="btn btn-sm">${icon('login', 16)}Ворид шудан</a>`}
+        ${link('index.html', 'Каталог', 'grid')}
+        <a href="cart.html" class="nav-cart ${here === 'cart.html' ? 'active' : ''}">${icon('cart', 18)}<span class="lbl">Сабад</span><span class="cart-badge" id="cartBadge"></span></a>
+        ${ME ? link('account.html', esc(ME.name.split(' ')[0]), 'user') : `<a href="login.html" class="btn btn-sm">${icon('login', 16)}Ворид шудан</a>`}
       </nav>
     </div></header>`;
   const f = document.getElementById('footer');
@@ -154,7 +159,7 @@ async function renderLayout() {
     <footer class="footer"><div class="container">
       <div class="footer-grid">
         <div>${LOGO}<p class="muted">Смартфонҳои аслӣ бо кафолати расмӣ ва расонидани зуд дар тамоми шаҳр.</p></div>
-        <div><h4>Мағоза</h4><a href="/">Каталог</a><a href="/cart.html">Сабад</a><a href="/account.html">Кабинети ман</a></div>
+        <div><h4>Мағоза</h4><a href="index.html">Каталог</a><a href="cart.html">Сабад</a><a href="account.html">Кабинети ман</a></div>
         <div><h4>Тамос</h4>
           <span>${icon('call', 16)} +992 00 000 0000</span>
           <span>${icon('mail', 16)} info@realphone.tj</span>

@@ -6,7 +6,7 @@
   <title>Бақайдгирӣ — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="header"></div>
@@ -21,19 +21,19 @@
         <div class="field"><label>Парол</label><input name="password" type="password" minlength="6" required autocomplete="new-password" placeholder="Камаш 6 аломат"></div>
         <button class="btn btn-block btn-lg">Сохтани ҳисоб</button>
       </form>
-      <div class="auth-foot">Аллакай ҳисоб доред? <a href="/login.html">Ворид шудан</a></div>
+      <div class="auth-foot">Аллакай ҳисоб доред? <a href="login.html">Ворид шудан</a></div>
     </div>
   </main>
   <div id="footer"></div>
 
-  <script src="/js/common.js"></script>
+  <script src="js/common.js"></script>
   <script>
-    renderLayout().then((me) => { if (me) location.href = '/account.html'; });
+    renderLayout().then((me) => { if (me) location.href = 'account.html'; });
     document.getElementById('form').onsubmit = async (e) => {
       e.preventDefault();
       try {
         await api('/api/auth/register', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
-        location.href = '/account.html';
+        location.href = 'account.html';
       } catch (err) { toast(err.message, true); }
     };
   </script>
