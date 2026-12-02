@@ -7,7 +7,7 @@
   <title>RealPhone — Смартфонҳои аслӣ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796231965">
+  <link rel="stylesheet" href="css/style.css?v=1796232201">
 </head>
 <body>
   <div id="header"></div>
@@ -27,7 +27,6 @@
         <div class="arrows"><button data-scroll="flash" data-dir="-1" aria-label="Пеш"></button><button data-scroll="flash" data-dir="1" aria-label="Баъд"></button></div>
       </div>
       <div class="products row" id="flash"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
-      <div class="center mt-24"><a href="shop.html" class="btn btn-red btn-lg">Ҳамаи маҳсулот</a></div>
     </section>
 
     <section class="section">
@@ -40,7 +39,7 @@
 
     <section class="section">
       <span class="eyebrow">Ин моҳ</span>
-      <div class="section-head"><h2>Маҳсулоти серхарид</h2><a href="shop.html?sort=popular" class="btn btn-red">Ҳама</a></div>
+      <div class="section-head"><h2>Маҳсулоти серхарид</h2></div>
       <div class="products" id="best"></div>
     </section>
 
@@ -54,7 +53,7 @@
   </main>
   <div id="footer"></div>
 
-  <script src="js/common.js?v=1796231965"></script>
+  <script src="js/common.js?v=1796232201"></script>
   <script>
     // Тирчаҳо ва хизматҳо
     document.querySelectorAll('[data-scroll]').forEach((b) => {
@@ -81,7 +80,6 @@
             <div class="slide-price"><b>${money(p.price)}</b>${p.old_price ? `<s>${money(p.old_price)}</s>` : ''}</div>
             <div class="slide-btns">
               <a class="btn" href="product.html?id=${p.id}">Харидан ${icon('arrowRight', 18)}</a>
-              <a class="btn btn-glass" href="shop.html${sale ? '?sale=1' : ''}">Ҳамаи тахфифҳо</a>
             </div>
           </div>
           <div class="slide-visual"><img src="${phoneImg(p)}" alt="${esc(p.name)}"></div>
@@ -117,8 +115,7 @@
       renderArrival(all);
 
       $('#heroCats').innerHTML = '<div class="hero-cats-title">Категорияҳо</div>'
-        + cats.map((c) => `<a href="shop.html?category=${c.id}"><span class="ci">${icon(c.icon, 18)}</span><span>${esc(c.name)}<small>${c.count} модел</small></span>${icon('chevronRight', 16)}</a>`).join('')
-        + `<a class="all" href="shop.html"><span class="ci">${icon('grid', 18)}</span><span>Ҳама<small>${all.length} модел</small></span>${icon('chevronRight', 16)}</a>`;
+        + cats.map((c) => `<a href="shop.html?category=${c.id}"><span class="ci">${icon(c.icon, 18)}</span><span>${esc(c.name)}<small>${c.count} модел</small></span>${icon('chevronRight', 16)}</a>`).join('');
       $('#chips').innerHTML = `<a class="chip active" href="shop.html?sale=1">${icon('flame', 16)} Тахфифҳо</a>`
         + cats.map((c) => `<a class="chip" href="shop.html?category=${c.id}">${esc(c.name)}</a>`).join('');
       $('#cats').innerHTML = cats.map((c, i) => `<a class="cat ${i === 0 ? 'active' : ''}" href="shop.html?category=${c.id}">${icon(c.icon, 34)}<span>${esc(c.name)}</span><small>${c.count} модел</small></a>`).join('');
