@@ -273,6 +273,11 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .auth-box h1 { font-size: 30px; margin-bottom: 8px; }
 .auth-box .sub { color: var(--muted); margin: 0 0 28px; }
 .auth-foot { text-align: center; color: var(--muted); font-size: 14.5px; }
+.auth-box .auth-foot { margin-top: 22px; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 28px; background: #f1ebe9; border-radius: 12px; }
+.auth-tabs button { height: 42px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 600 14.5px/1 var(--font); cursor: pointer; transition: background .2s, color .2s, box-shadow .2s; }
+.auth-tabs button:hover { color: var(--text); }
+.auth-tabs button.active { background: #fff; color: var(--red); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .perk { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-radius: var(--radius); background: linear-gradient(135deg, #fbe5e2, #fff4f2); margin-bottom: 26px; }
 .perk-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #f6cfc9; color: #a02f2f; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
 .perk b { display: block; font-size: 16px; }

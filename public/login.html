@@ -18,6 +18,12 @@
     </div>
     <div class="auth-form">
       <div class="auth-box">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" role="tab" data-mode="login">Ворид шудан</button>
+          <button type="button" role="tab" data-mode="register">Бақайдгирӣ</button>
+        </div>
+
+        <section data-pane="login">
         <h1 class="title-bar" style="font-size:28px">Ворид шудан</h1>
         <p class="sub">Маълумоти худро ворид кунед, то фармоишҳо ва рӯйхати дилхоҳро бинед</p>
         <form id="form">
@@ -31,8 +37,26 @@
           </div>
           <button class="btn btn-block btn-lg" id="submit">Ворид шудан</button>
         </form>
-        <div class="divider">ё</div>
-        <p class="auth-foot">Ҳисоб надоред? <a href="register.html" class="link">Бақайдгирӣ</a></p>
+        <p class="auth-foot">Ҳисоб надоред? <a href="#register" class="link" data-switch="register">Бақайдгирӣ</a></p>
+        </section>
+
+        <section data-pane="register" hidden>
+        <h1 class="title-bar" style="font-size:28px">Сохтани ҳисоб</h1>
+        <p class="sub">Маълумоти худро ворид кунед ва харидро оғоз намоед</p>
+        <form id="rform">
+          <div class="field"><span class="field-label">НОМУ НАСАБ <small>Ҳатмӣ</small></span>
+            <label class="input-wrap" data-ico="user"><input name="name" required autocomplete="name" placeholder="Ному насаб"></label></div>
+          <div class="field"><span class="field-label">EMAIL <small>Ҳатмӣ</small></span>
+            <label class="input-wrap" data-ico="at"><input name="email" type="email" required autocomplete="email" placeholder="Email-и шумо"></label></div>
+          <div class="field"><span class="field-label">ТЕЛЕФОН <small>ихтиёрӣ</small></span>
+            <label class="input-wrap" data-ico="call"><input name="phone" type="tel" autocomplete="tel" placeholder="+992 ..."></label></div>
+          <div class="field"><span class="field-label">ПАРОЛ <small id="pwHint">Камаш 6 аломат</small></span>
+            <label class="input-wrap" data-ico="lock"><input name="password" id="pw" type="password" minlength="6" required autocomplete="new-password" placeholder="Парол созед"><button type="button" class="eye" aria-label="Нишон додани парол"></button></label></div>
+          <label class="check" style="margin:4px 0 22px"><input type="checkbox" required> <span>Ман бо <a href="about.html" class="link">Шартҳои хизматрасонӣ</a> розӣ ҳастам.</span></label>
+          <button class="btn btn-block btn-lg" id="rsubmit">Сохтани ҳисоб</button>
+        </form>
+        <p class="auth-foot">Аллакай ҳисоб доред? <a href="#login" class="link" data-switch="login">Ворид шудан</a></p>
+        </section>
       </div>
     </div>
   </main>
@@ -43,6 +67,24 @@
     $('#pill').insertAdjacentHTML('afterbegin', icon('bag', 16));
     $('#ssl').insertAdjacentHTML('afterbegin', icon('shield', 14));
     $('#submit').insertAdjacentHTML('beforeend', ' ' + icon('arrowRight', 18));
+    $('#rsubmit').insertAdjacentHTML('beforeend', ' ' + icon('arrowRight', 18));
+    $('#pw').oninput = (e) => { $('#pwHint').innerHTML = (e.target.value.length >= 6 ? icon('check', 12) + ' ' : '') + 'Камаш 6 аломат'; };
+
+    // Ворид шудан / Бақайдгирӣ дар як саҳифа
+    function setMode(mode) {
+      mode = mode === 'register' ? 'register' : 'login';
+      document.querySelectorAll('[data-mode]').forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+      document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== mode; });
+      document.title = (mode === 'register' ? 'Бақайдгирӣ' : 'Ворид шудан') + ' — RealPhone';
+      $('#pill').lastChild.textContent = mode === 'register' ? 'REALPHONE VIP' : 'REALPHONE ID';
+      history.replaceState(null, '', location.pathname + location.search + (mode === 'register' ? '#register' : ''));
+    }
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-mode], [data-switch]'); if (!t) return;
+      e.preventDefault(); setMode(t.dataset.mode || t.dataset.switch);
+      document.querySelector(`[data-pane="${t.dataset.mode || t.dataset.switch}"] input`)?.focus();
+    });
+    setMode(location.hash.slice(1));
     bindEyes();
 
     const next = qs('next');
@@ -53,6 +95,13 @@
       try {
         const { user } = await api('/api/auth/login', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
         go(user);
+      } catch (err) { toast(err.message, true); }
+    };
+    $('#rform').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const { user } = await api('/api/auth/register', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+        toast('Ҳисоб сохта шуд. Хуш омадед!'); go(user);
       } catch (err) { toast(err.message, true); }
     };
   </script>

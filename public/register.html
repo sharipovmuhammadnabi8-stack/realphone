@@ -2,70 +2,9 @@
 <html lang="tg">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fbf7f6">
   <title>Бақайдгирӣ — RealPhone</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <script>location.replace('login.html' + location.search + '#register');</script>
+  <meta http-equiv="refresh" content="0; url=login.html#register">
 </head>
-<body>
-  <div id="header"></div>
-  <main class="auth">
-    <div class="auth-visual">
-      <div class="phone-stack"><img src="img/phones/galaxy-s24-ultra.jpg" alt=""></div>
-      <span class="auth-pill" id="pill">REALPHONE VIP</span>
-    </div>
-    <div class="auth-form">
-      <div class="auth-box">
-        <div class="perk">
-          <div><span class="perk-pill" id="perkPill">Имтиёзҳои махсус</span><b>Ба RealPhone VIP ҳамроҳ шавед</b>
-            <small>Расонидани ройгон дар фармоиши аввал ва дастрасии барвақт ба моделҳои нав.</small></div>
-          <span class="perk-ico" id="perkIco"></span>
-        </div>
-        <h1 class="title-bar" style="font-size:26px">Сохтани ҳисоб</h1>
-        <p class="sub">Маълумоти худро ворид кунед ва харидро оғоз намоед</p>
-        <form id="form">
-          <div class="field"><label>Ному насаб</label>
-            <label class="input-wrap" data-ico="user"><input name="name" required autocomplete="name" placeholder="Ному насаб"></label></div>
-          <div class="field"><label>Email</label>
-            <label class="input-wrap" data-ico="at"><input name="email" type="email" required autocomplete="email" placeholder="Email-и шумо"></label></div>
-          <div class="field"><label>Телефон <small>ихтиёрӣ</small></label>
-            <label class="input-wrap" data-ico="call"><input name="phone" type="tel" autocomplete="tel" placeholder="+992 ..."></label></div>
-          <div class="field"><label>Парол</label>
-            <label class="input-wrap" data-ico="lock"><input name="password" id="pw" type="password" minlength="6" required autocomplete="new-password" placeholder="Парол созед"><button type="button" class="eye" aria-label="Нишон додани парол"></button></label></div>
-          <div class="hint" id="pwHint">Камаш 6 аломат</div>
-          <label class="check" style="margin-bottom:22px"><input type="checkbox" required> <span>Ман бо <a href="about.html" class="link">Шартҳои хизматрасонӣ</a> ва <a href="about.html" class="link">Сиёсати махфият</a> розӣ ҳастам.</span></label>
-          <button class="btn btn-block btn-lg" id="submit">Сохтани ҳисоб</button>
-        </form>
-        <div class="divider">ё</div>
-        <p class="auth-foot">Аллакай ҳисоб доред? <a href="login.html" class="link">Ворид шудан</a></p>
-      </div>
-    </div>
-  </main>
-
-  <script src="js/common.js"></script>
-  <script>
-    document.querySelectorAll('[data-ico]').forEach((l) => l.insertAdjacentHTML('afterbegin', icon(l.dataset.ico, 19)));
-    $('#pill').insertAdjacentHTML('afterbegin', icon('star', 16));
-    $('#perkPill').insertAdjacentHTML('afterbegin', icon('star', 13));
-    $('#perkIco').innerHTML = icon('bag', 30);
-    $('#submit').insertAdjacentHTML('beforeend', ' ' + icon('arrowRight', 18));
-    bindEyes();
-    const hint = $('#pwHint');
-    $('#pw').oninput = (e) => {
-      const ok = e.target.value.length >= 6;
-      hint.innerHTML = (ok ? icon('check', 14) : '') + ' Камаш 6 аломат';
-    };
-
-    renderLayout().then((me) => { if (me) location.href = 'account.html'; });
-    $('#form').onsubmit = async (e) => {
-      e.preventDefault();
-      try {
-        await api('/api/auth/register', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
-        location.href = 'account.html';
-      } catch (err) { toast(err.message, true); }
-    };
-  </script>
-</body>
+<body><a href="login.html#register">Бақайдгирӣ</a></body>
 </html>
