@@ -1,4 +1,5 @@
 # Танзимоти Render.com — сайт аз ин файл худкор сохта мешавад
+# База дар Turso (абрӣ, ройгон) аст, бинобар ин маълумот ҳангоми аз нав оғоз шудани сервер гум намешавад.
 services:
   - type: web
     name: realphone
@@ -17,15 +18,8 @@ services:
       - key: ADMIN_EMAIL
         value: admin@realphone.tj
       - key: ADMIN_PASSWORD
-        sync: false                # Render ҳангоми сохтан паролро аз шумо мепурсад
-
-    # Барои он ки база ва расмҳо ҳангоми аз нав оғоз шудан нест нашаванд,
-    # нақшаи пулакӣ (Starter) ва диск лозим аст. Он гоҳ сатрҳои зеринро фаъол кунед
-    # ва "plan: free"-ро ба "plan: starter" иваз кунед:
-    # disk:
-    #   name: data
-    #   mountPath: /var/data
-    #   sizeGB: 1
-    # ва ба envVars илова кунед:
-    #   - key: DATA_DIR
-    #     value: /var/data
+        sync: false                # Render паролро аз шумо мепурсад
+      - key: TURSO_DATABASE_URL
+        sync: false                # libsql://realphone-<номи-шумо>.turso.io
+      - key: TURSO_AUTH_TOKEN
+        sync: false                # токен аз turso.tech
