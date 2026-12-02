@@ -2,7 +2,8 @@
 <html lang="tg">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf7f6">
   <title>Сабад — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,69 +16,73 @@
 
   <script src="js/common.js"></script>
   <script>
-    const main = document.getElementById('main');
+    const main = $('#main');
 
     function render() {
       const items = Cart.get();
+      const crumbs = `<nav class="crumbs"><a href="index.html">Асосӣ</a><span>/</span><span>Сабад</span></nav>`;
       if (!items.length) {
-        main.innerHTML = `<div class="card" style="margin:40px 0">${emptyState('cart', 'Сабад холӣ аст',
-          'Аз каталог телефони дилхоҳро интихоб кунед.', `<a href="index.html" class="btn">${icon('arrowLeft', 16)} Ба каталог</a>`)}</div>`;
+        main.innerHTML = crumbs + `<div class="card" style="margin-bottom:48px">${emptyState('cart', 'Сабад холӣ аст',
+          'Аз каталог телефони дилхоҳро интихоб кунед.', `<a href="shop.html" class="btn">${icon('arrowLeft', 16)} Ба каталог</a>`)}</div>`;
         return;
       }
-      main.innerHTML = `
+      const sub = Cart.total();
+      const c = Coupon.get();
+      const disc = c ? Math.round(sub * c.percent) / 100 : 0;
+      main.innerHTML = crumbs + `
+        <div class="wish-head" style="margin-top:0"><span class="title-bar">Сабади харид</span><span class="chip active" style="height:30px;font-size:13px">${Cart.count()} маҳсулот</span></div>
         <div class="cart-layout">
           <div>
-            <div class="section-head"><div><h2>Сабад</h2><p>${Cart.count()} маҳсулот</p></div></div>
-            <div class="card">
-              ${items.map((i) => `
-                <div class="cart-item">
-                  <img src="${phoneImg(i)}" alt="">
-                  <div>
-                    <span class="product-meta">${esc(i.brand)}</span>
-                    <div class="product-name"><a href="product.html?id=${i.id}">${esc(i.name)}</a></div>
-                    <span class="muted">${money(i.price)}</span>
-                  </div>
-                  <div class="qty sm"><button data-dec="${i.id}" aria-label="Кам">${icon('minus', 14)}</button><span>${i.qty}</span><button data-inc="${i.id}" aria-label="Зиёд">${icon('plus', 14)}</button></div>
-                  <button class="icon-btn danger" data-del="${i.id}" title="Нест кардан">${icon('trash', 16)}</button>
-                </div>`).join('')}
+            <div class="ship-banner"><span class="ico-box">${icon('truck', 20)}</span>
+              <div><b>Расонидани ройгон</b><small>Барои ҳамаи фармоишҳо дар ин ҳафта</small></div>${icon('check', 22)}</div>
+            ${items.map((i) => {
+              const sale = i.old_price && i.old_price > i.price;
+              return `<div class="citem">
+                <a class="citem-img" href="product.html?id=${i.id}">${sale ? `<span class="pcard-tag">ТАХФИФ</span>` : ''}<img src="${phoneImg(i)}" alt=""></a>
+                <div>
+                  <h3><a href="product.html?id=${i.id}">${esc(i.name)}</a></h3>
+                  <small class="muted">${esc([i.brand, i.ram, i.storage].filter(Boolean).join(' • '))}</small>
+                  <div class="price" style="margin-top:6px"><b>${money(i.price)}</b>${sale ? `<s>${money(i.old_price)}</s>` : ''}</div>
+                </div>
+                <button class="icon-btn remove" data-del="${i.id}" title="Нест кардан">${icon('x', 16)}</button>
+                <div class="citem-foot" style="grid-column:1/-1">
+                  <span style="display:flex;align-items:center;gap:10px">Миқдор:
+                    <span class="qty sm"><button data-dec="${i.id}" aria-label="Кам">${icon('minus', 14)}</button><span>${i.qty}</span><button data-inc="${i.id}" aria-label="Зиёд">${icon('plus', 14)}</button></span></span>
+                  <span>Ҷамъ: <b>${money(i.price * i.qty)}</b></span>
+                </div>
+              </div>`;
+            }).join('')}
+            <div class="cart-actions">
+              <a href="shop.html" class="btn btn-dark">${icon('arrowLeft', 16)} Ба мағоза</a>
+              <button class="btn btn-outline" id="clear" style="color:var(--red)">${icon('trash', 16)} Тоза кардан</button>
             </div>
+            <h3 style="display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:12px">${icon('tag', 18)} Купон доред?</h3>
+            <form class="coupon" id="couponForm">
+              <label class="input-wrap">${icon('tag', 18)}<input name="code" placeholder="КОДИ КУПОН" value="${c ? esc(c.code) : ''}" style="text-transform:uppercase"></label>
+              <button class="btn">${c ? 'Иваз кардан' : 'Истифода'}</button>
+            </form>
+            <small class="muted" style="display:block;margin-top:8px">Барои санҷиш: <b>REALPHONE10</b> (−10%)</small>
           </div>
-          <div class="card card-pad summary">
-            <h3 style="margin:0 0 8px">Ҷамъбаст</h3>
-            <div class="summary-row"><span>Маҳсулот (${Cart.count()})</span><span>${money(Cart.total())}</span></div>
-            <div class="summary-row"><span>Расонидан</span><span style="color:var(--success);font-weight:600">Ройгон</span></div>
-            <div class="summary-row total"><span>Ҳамагӣ</span><span>${money(Cart.total())}</span></div>
-            <div id="checkout" style="margin-top:20px"></div>
-          </div>
-        </div>`;
-      renderCheckout();
-    }
 
-    function renderCheckout() {
-      const box = document.getElementById('checkout');
-      if (!ME) {
-        box.innerHTML = `<p class="muted" style="margin-top:0">Барои фармоиш додан ба ҳисоби худ ворид шавед.</p>
-          <a class="btn btn-block" href="login.html?next=cart.html">${icon('login', 16)} Ворид шудан</a>`;
-        return;
-      }
-      box.innerHTML = `
-        <form id="orderForm">
-          <div class="field"><label>Телефон</label><input name="phone" required value="${esc(ME.phone)}" placeholder="+992 ..."></div>
-          <div class="field"><label>Суроғаи расонидан</label><input name="address" required placeholder="Шаҳр, кӯча, хона"></div>
-          <div class="field"><label>Эзоҳ (ихтиёрӣ)</label><textarea name="note" rows="2"></textarea></div>
-          <button class="btn btn-block btn-lg">Тасдиқи фармоиш</button>
-        </form>`;
-      document.getElementById('orderForm').onsubmit = async (e) => {
+          <aside class="card card-pad summary">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span class="title-bar" style="font-size:18px">Ҷамъбаст</span><small class="muted">Расмиёти стандартӣ</small></div>
+            <div class="sum-row"><span>Маҳсулот</span><b>${money(sub)}</b></div>
+            <div class="sum-row"><span>Расонидан <span class="tag-free">РОЙГОН</span></span><b>0 смн</b></div>
+            ${c ? `<div class="sum-row"><span>Купон ${esc(c.code)} (−${c.percent}%)</span><b style="color:var(--success)">−${money(disc)}</b></div>` : ''}
+            <div class="sum-total"><div><b style="font-size:16px">Ҳамагӣ</b><small>Бо ҳамаи андозҳо</small></div><b>${money(sub - disc)}</b></div>
+            <a href="checkout.html" class="btn btn-block btn-lg">Расмиёти фармоиш ${icon('arrowRight', 18)}</a>
+            <div class="trust"><span>${icon('lock', 14)} Пардохти бехатар</span><span>${icon('shield', 14)} Ҳифзи харидор</span></div>
+          </aside>
+        </div>`;
+
+      $('#couponForm').onsubmit = async (e) => {
         e.preventDefault();
-        const f = Object.fromEntries(new FormData(e.target));
-        try {
-          const r = await api('/api/orders', { method: 'POST', body: { ...f, items: Cart.get().map((i) => ({ id: i.id, qty: i.qty })) } });
-          Cart.clear();
-          main.innerHTML = `<div class="card" style="margin:40px 0">${emptyState('check', `Фармоиши №${r.id} қабул шуд`,
-            `Ҳамагӣ: <b>${money(r.total)}</b>. Мутахассиси мо ба зудӣ бо шумо тамос мегирад.`,
-            `<a href="account.html" class="btn">${icon('package', 16)} Фармоишҳои ман</a>`)}</div>`;
-        } catch (err) { toast(err.message, true); }
+        const code = e.target.code.value.trim();
+        if (!code) { Coupon.clear(); render(); return; }
+        try { const r = await api('/api/coupons/' + encodeURIComponent(code)); Coupon.set(r); toast(`Купон қабул шуд: −${r.percent}%`); render(); }
+        catch (err) { toast(err.message, true); }
       };
+      $('#clear').onclick = () => { if (confirm('Сабадро тоза кунем?')) { Cart.clear(); render(); } };
     }
 
     main.addEventListener('click', (e) => {

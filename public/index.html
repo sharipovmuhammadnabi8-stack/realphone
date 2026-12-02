@@ -2,7 +2,8 @@
 <html lang="tg">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf7f6">
   <title>RealPhone — Смартфонҳои аслӣ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,137 +12,113 @@
 <body>
   <div id="header"></div>
   <main class="container">
+
     <section class="hero">
-      <div class="hero-text">
-        <span class="eyebrow"><span class="dot"></span>Моделҳои нави 2026 дар анбор</span>
-        <h1>Смартфонҳои аслӣ <span>бо кафолати расмӣ</span></h1>
-        <p>Apple, Samsung, Xiaomi, Google ва дигар брендҳо. Расонидан дар ҳамон рӯз ва пардохт ҳангоми гирифтан.</p>
-        <div class="hero-actions">
-          <a href="#catalog" class="btn btn-lg btn-light" id="heroCta"></a>
-          <a href="register.html" class="btn btn-lg btn-line">Бақайдгирӣ</a>
-        </div>
-        <div class="hero-stats">
-          <div><b id="statProducts">—</b><small>Модел дар анбор</small></div>
-          <div><b>12 моҳ</b><small>Кафолат</small></div>
-          <div><b>24 соат</b><small>Расонидан</small></div>
-        </div>
-      </div>
-      <div class="hero-visual">
-        <img class="a" src="img/phones/iphone-16-pro.jpg" alt="">
-        <img class="b" src="img/phones/galaxy-s24-ultra.jpg" alt="">
-      </div>
+      <nav class="hero-cats" id="heroCats" aria-label="Категорияҳо"></nav>
+      <div class="slider" id="slider"><div class="dots" id="dots"></div></div>
     </section>
 
-    <section class="features" id="features"></section>
+    <div class="chips mt-24" id="chips"></div>
 
-    <div class="section-head" id="catalog">
-      <div><h2>Категорияҳо</h2><p>Телефонро аз рӯи синф интихоб кунед</p></div>
-    </div>
-    <div class="cats" id="cats"></div>
+    <section class="section">
+      <span class="eyebrow">Имрӯз</span>
+      <div class="section-head">
+        <div class="flash-head"><h2>Фурӯши тез</h2><div class="countdown" id="countdown"></div></div>
+        <div class="arrows"><button data-scroll="flash" data-dir="-1" aria-label="Пеш"></button><button data-scroll="flash" data-dir="1" aria-label="Баъд"></button></div>
+      </div>
+      <div class="products row" id="flash"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+      <div class="center mt-24"><a href="shop.html" class="btn btn-red btn-lg">Ҳамаи маҳсулот</a></div>
+    </section>
 
-    <div class="section-head">
-      <div><h2 id="listTitle">Ҳамаи телефонҳо</h2><p id="listCount"></p></div>
-    </div>
-    <div class="toolbar">
-      <label class="input-icon" id="searchBox"><input id="q" type="search" placeholder="Ҷустуҷӯ аз рӯи ном ё бренд..."></label>
-      <select id="sort">
-        <option value="new">Аввал навҳо</option>
-        <option value="cheap">Аввал арзонҳо</option>
-        <option value="expensive">Аввал гаронҳо</option>
-        <option value="name">Аз рӯи ном</option>
-      </select>
-    </div>
-    <div class="chips" id="brands"></div>
-    <div class="products" id="products"></div>
+    <section class="section">
+      <span class="eyebrow">Категорияҳо</span>
+      <div class="section-head"><h2>Аз рӯи категория</h2>
+        <div class="arrows"><button data-scroll="cats" data-dir="-1" aria-label="Пеш"></button><button data-scroll="cats" data-dir="1" aria-label="Баъд"></button></div>
+      </div>
+      <div class="cats" id="cats"></div>
+    </section>
+
+    <section class="section">
+      <span class="eyebrow">Ин моҳ</span>
+      <div class="section-head"><h2>Маҳсулоти серхарид</h2><a href="shop.html?sort=popular" class="btn btn-red">Ҳама</a></div>
+      <div class="products" id="best"></div>
+    </section>
+
+    <section class="section">
+      <span class="eyebrow">Нав</span>
+      <div class="section-head"><h2>Навовардҳо</h2></div>
+      <div class="arrival" id="arrival"></div>
+    </section>
+
+    <section class="services" id="services"></section>
   </main>
   <div id="footer"></div>
 
   <script src="js/common.js"></script>
   <script>
-    const $ = (id) => document.getElementById(id);
-    let brand = '';
-    let category = new URLSearchParams(location.search).get('category') || '';
-    let categories = [];
-    let products = [];
+    // Тирчаҳо ва хизматҳо
+    document.querySelectorAll('[data-scroll]').forEach((b) => {
+      b.innerHTML = icon(b.dataset.dir === '1' ? 'arrowRight' : 'arrowLeft', 18);
+      b.onclick = () => { const el = document.getElementById(b.dataset.scroll); el.scrollBy({ left: el.clientWidth * 0.8 * b.dataset.dir, behavior: 'smooth' }); };
+    });
+    $('#services').innerHTML = [['truck', 'Расонидани ройгон', 'Дар ҳамон рӯз дар шаҳр'], ['headset', 'Дастгирии 24/7', 'Чати зинда ва телефон'],
+      ['shield', 'Баргардонидани пул', 'Кафолати 14 рӯз']]
+      .map(([i, t, s]) => `<div><div class="service-ico"><span>${icon(i, 24)}</span></div><b>${t}</b><small>${s}</small></div>`).join('');
 
-    $('heroCta').innerHTML = 'Дидани каталог ' + icon('arrowRight', 18);
-    $('searchBox').insertAdjacentHTML('afterbegin', icon('search', 18));
-    $('features').innerHTML = [
-      ['truck', 'Расонидани ройгон', 'Дар ҳамон рӯз дар шаҳр'],
-      ['shield', 'Кафолати расмӣ', '12 моҳ барои ҳар телефон'],
-      ['card', 'Пардохти қулай', 'Нақд ё бо корт'],
-      ['refresh', 'Баргардонидан', 'То 14 рӯз бе саволу ҷавоб'],
-    ].map(([i, t, s]) => `<div class="card feature"><div class="feature-ico">${icon(i, 22)}</div><div><b>${t}</b><small>${s}</small></div></div>`).join('');
+    // Ҳисобкунак: то охири якшанбеи ҳамин ҳафта
+    const end = new Date(); end.setHours(23, 59, 59, 0); end.setDate(end.getDate() + ((7 - end.getDay()) % 7 || 7));
+    countdown($('#countdown'), end.getTime());
 
-    async function loadCats() {
-      categories = await api('/api/categories');
-      const total = categories.reduce((s, c) => s + c.count, 0);
-      const all = { id: '', name: 'Ҳама', icon: 'grid', count: total };
-      $('cats').innerHTML = [all, ...categories].map((c) => `
-        <button class="cat ${String(c.id) === String(category) ? 'active' : ''}" data-cat="${c.id}">
-          <span class="cat-ico">${icon(c.icon, 20)}</span>
-          <span><b>${esc(c.name)}</b><small>${c.count} модел</small></span>
-        </button>`).join('');
-      const cur = categories.find((c) => String(c.id) === String(category));
-      $('listTitle').textContent = cur ? cur.name : 'Ҳамаи телефонҳо';
-    }
-
-    function card(p) {
-      const sale = p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
-      return `
-        <a class="card product" href="product.html?id=${p.id}">
-          <div class="product-img">
-            ${sale ? `<span class="badge">−${sale}%</span>` : ''}
-            <img src="${phoneImg(p)}" alt="${esc(p.name)}" loading="lazy">
+    function renderSlider(list) {
+      const slides = list.slice(0, 4);
+      if (!slides.length) return;
+      $('#slider').insertAdjacentHTML('afterbegin', slides.map((p, i) => {
+        const sale = discount(p);
+        return `<div class="slide ${i === 0 ? 'on' : ''}">
+          <div>
+            <div class="slide-tag">${icon('phone', 22)} ${esc(p.brand)} · ${esc(p.name)}</div>
+            <h2>${sale ? `То ${sale}% тахфиф` : 'Модели нав'}<br>барои ${esc(p.name)}</h2>
+            <a class="shop-link" href="product.html?id=${p.id}">Харидан ${icon('arrowRight', 18)}</a>
           </div>
-          <div class="product-body">
-            <span class="product-meta">${esc(p.brand)}${p.category_name ? ' · ' + esc(p.category_name) : ''}</span>
-            <span class="product-name">${esc(p.name)}</span>
-            <span class="product-specs">${esc([p.ram, p.storage].filter(Boolean).join(' · '))}</span>
-            <div class="price">${money(p.price)}${sale ? `<s>${money(p.old_price)}</s>` : ''}</div>
-            <div class="product-foot">
-              <span class="stock ${p.stock > 0 ? 'in' : 'out'}">${p.stock > 0 ? 'Дар анбор' : 'Тамом шуд'}</span>
-              <button class="btn btn-sm btn-dark" data-add="${p.id}" ${p.stock > 0 ? '' : 'disabled'} title="Ба сабад">${icon('cart', 16)}<span class="lbl">Харидан</span></button>
-            </div>
-          </div>
-        </a>`;
+          <div class="slide-visual"><img src="${phoneImg(p)}" alt="${esc(p.name)}"></div>
+        </div>`;
+      }).join(''));
+      $('#dots').innerHTML = slides.map((_, i) => `<button class="${i === 0 ? 'on' : ''}" aria-label="Слайд ${i + 1}"></button>`).join('');
+      let cur = 0;
+      const go = (n) => {
+        const s = document.querySelectorAll('.slide'), d = document.querySelectorAll('#dots button');
+        s[cur].classList.remove('on'); d[cur].classList.remove('on');
+        cur = (n + s.length) % s.length;
+        s[cur].classList.add('on'); d[cur].classList.add('on');
+      };
+      let timer = setInterval(() => go(cur + 1), 5000);
+      document.querySelectorAll('#dots button').forEach((b, i) => b.onclick = () => { clearInterval(timer); go(i); timer = setInterval(() => go(cur + 1), 5000); });
     }
 
-    async function load() {
-      const qs = new URLSearchParams({ q: $('q').value, brand, category, sort: $('sort').value });
-      products = await api('/api/products?' + qs);
-      $('listCount').textContent = products.length + ' модел ёфт шуд';
-      $('products').innerHTML = products.length ? products.map(card).join('')
-        : `<div class="card" style="grid-column:1/-1">${emptyState('search', 'Ҳеҷ чиз ёфт нашуд', 'Филтр ё калимаи ҷустуҷӯро иваз кунед.')}</div>`;
+    function renderArrival(list) {
+      const t = list.filter((p) => p.image).slice(0, 4);
+      const tile = (p, desc) => p ? `<a class="tile" href="product.html?id=${p.id}"><img src="${phoneImg(p)}" alt="">
+        <div class="tile-body"><h3>${esc(p.name)}</h3>${desc ? `<p>${esc(p.description)}</p>` : ''}<span class="tile-link">Харидан ${icon('arrowRight', 16)}</span></div></a>` : '';
+      $('#arrival').innerHTML = tile(t[0], true) + `<div class="arrival-right">${tile(t[1], true)}${tile(t[2])}${tile(t[3])}</div>`;
     }
 
-    async function loadBrands() {
-      const list = await api('/api/brands');
-      $('brands').innerHTML = ['', ...list].map((b) =>
-        `<button class="chip ${b === brand ? 'active' : ''}" data-brand="${esc(b)}">${b ? esc(b) : 'Ҳамаи брендҳо'}</button>`).join('');
+    async function main() {
+      renderLayout();
+      const [all, cats] = await Promise.all([api('/api/products'), api('/api/categories')]);
+
+      const sale = all.filter((p) => discount(p)).sort((a, b) => discount(b) - discount(a));
+      renderSlider(sale.length ? sale : all);
+      $('#flash').innerHTML = (sale.length ? [...sale, ...all.filter((p) => !discount(p))] : all).slice(0, 8).map((p) => productCard(p)).join('');
+      $('#best').innerHTML = [...all].sort((a, b) => (b.reviews || 0) - (a.reviews || 0)).slice(0, 4).map((p) => productCard(p)).join('');
+      renderArrival(all);
+
+      $('#heroCats').innerHTML = cats.map((c) => `<a href="shop.html?category=${c.id}">${esc(c.name)} ${icon('chevronRight', 16)}</a>`).join('')
+        + `<a href="shop.html">Ҳамаи телефонҳо ${icon('chevronRight', 16)}</a>`;
+      $('#chips').innerHTML = `<a class="chip active" href="shop.html?sale=1">${icon('flame', 16)} Тахфифҳо</a>`
+        + cats.map((c) => `<a class="chip" href="shop.html?category=${c.id}">${esc(c.name)}</a>`).join('');
+      $('#cats').innerHTML = cats.map((c, i) => `<a class="cat ${i === 0 ? 'active' : ''}" href="shop.html?category=${c.id}">${icon(c.icon, 34)}<span>${esc(c.name)}</span><small>${c.count} модел</small></a>`).join('');
     }
-
-    $('cats').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-cat]'); if (!b) return;
-      category = b.dataset.cat;
-      history.replaceState(null, '', category ? '?category=' + category + '#catalog' : location.pathname + '#catalog');
-      loadCats(); load();
-    });
-    $('brands').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-brand]'); if (!b) return;
-      brand = b.dataset.brand; loadBrands(); load();
-    });
-    $('products').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-add]'); if (!b) return;
-      e.preventDefault();
-      const p = products.find((x) => x.id == b.dataset.add);
-      Cart.add(p); toast(`«${p.name}» ба сабад илова шуд`);
-    });
-    let t; $('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(load, 250); });
-    $('sort').addEventListener('change', load);
-
-    renderLayout(); loadCats(); loadBrands(); load();
-    api('/api/products').then((all) => { $('statProducts').textContent = all.length + '+'; });
+    main().catch((e) => toast(e.message, true));
   </script>
 </body>
 </html>

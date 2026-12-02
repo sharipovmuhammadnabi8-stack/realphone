@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="tg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf7f6">
+  <title>Расмиёти фармоиш — RealPhone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main class="container" id="main"></main>
+  <div id="footer"></div>
+
+  <script src="js/common.js"></script>
+  <script>
+    const main = $('#main');
+    const steps = (n) => `<div class="steps">${['Сабад', 'Маълумот', 'Пардохт'].map((l, i) =>
+      `${i ? `<div class="step-line ${i < n ? 'done' : ''}"></div>` : ''}<div class="step ${i < n - 1 ? 'done' : i === n - 1 ? 'on' : ''}"><i>${i < n - 1 ? '✓' : i + 1}</i>${l}</div>`).join('')}</div>`;
+
+    function render() {
+      const items = Cart.get();
+      if (!items.length) { location.href = 'cart.html'; return; }
+      const [first, ...rest] = ME.name.split(' ');
+      const saved = store.get('billing', {});
+      const sub = Cart.total();
+      const c = Coupon.get();
+      const disc = c ? Math.round(sub * c.percent) / 100 : 0;
+
+      main.innerHTML = `
+        <nav class="crumbs"><a href="cart.html">Сабад</a><span>/</span><span>Расмиёт</span></nav>
+        ${steps(2)}
+        <form id="form" class="cart-layout">
+          <div>
+            <div class="card card-pad" style="margin-bottom:20px">
+              <h3 class="title-bar" style="font-size:18px;margin-bottom:20px">Маълумоти гиранда</h3>
+              <div class="grid-2 keep">
+                <div class="field"><label>Ном *</label><input name="first" required value="${esc(saved.first || first)}"></div>
+                <div class="field"><label>Насаб</label><input name="last" value="${esc(saved.last || rest.join(' '))}"></div>
+              </div>
+              <div class="field"><label>Кӯча ва хона *</label><input name="street" required placeholder="хиёбони Рӯдакӣ 25" value="${esc(saved.street || '')}"></div>
+              <div class="field"><label>Хонадон, ошёна <small>ихтиёрӣ</small></label><input name="apt" placeholder="Хонаи 12, ошёнаи 3" value="${esc(saved.apt || '')}"></div>
+              <div class="field"><label>Шаҳр *</label><input name="city" required value="${esc(saved.city || 'Душанбе')}"></div>
+              <div class="field"><label>Телефон *</label><input name="phone" type="tel" required placeholder="+992 ..." value="${esc(saved.phone || ME.phone || '')}"></div>
+              <div class="field"><label>Email</label><input value="${esc(ME.email)}" disabled></div>
+              <div class="field"><label>Эзоҳ <small>ихтиёрӣ</small></label><textarea name="note" rows="2" placeholder="Масалан: пеш аз омадан занг занед"></textarea></div>
+              <label class="check"><input type="checkbox" name="save" ${saved.first ? 'checked' : ''}> Ин маълумотро барои дафъаи оянда нигоҳ доред</label>
+            </div>
+
+            <div class="card card-pad">
+              <h3 class="title-bar" style="font-size:18px;margin-bottom:20px">Тарзи пардохт</h3>
+              <label class="pay-opt"><input type="radio" name="payment" value="card" checked>
+                <div><b>Корти бонкӣ</b><small>Пардохт бо корт ҳангоми гирифтан (терминал)</small></div>
+                <span class="logos"><span>VISA</span><span>MC</span><span>КОРТИ МИЛЛӢ</span></span></label>
+              <label class="pay-opt"><input type="radio" name="payment" value="cash">
+                <div><b>Пули нақд</b><small>Ба курйер ҳангоми гирифтани фармоиш</small></div>
+                <span class="logos">${icon('cash', 22)}</span></label>
+            </div>
+          </div>
+
+          <aside class="card card-pad summary">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <span class="title-bar" style="font-size:18px">Фармоиши шумо</span><small class="muted">${Cart.count()} адад</small></div>
+            ${items.map((i) => `<div class="oline"><img src="${phoneImg(i)}" alt=""><div><b>${esc(i.name)}</b><small>Миқдор: ${i.qty}</small></div><b>${money(i.price * i.qty)}</b></div>`).join('')}
+            <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:6px">
+              <div class="sum-row"><span>Маҳсулот</span><b>${money(sub)}</b></div>
+              <div class="sum-row"><span>Расонидан <span class="tag-free">РОЙГОН</span></span><b>0 смн</b></div>
+              ${c ? `<div class="sum-row"><span>Купон ${esc(c.code)}</span><b style="color:var(--success)">−${money(disc)}</b></div>` : ''}
+            </div>
+            <div class="sum-total"><b style="font-size:17px">Ҳамагӣ</b><b>${money(sub - disc)}</b></div>
+            <button class="btn btn-block btn-lg" id="place">${icon('lock', 18)} Тасдиқ · ${money(sub - disc)}</button>
+            <div class="trust"><span>${icon('lock', 14)} Ҳифзи маълумот</span><span>${icon('shield', 14)} Расонидани бехатар</span></div>
+          </aside>
+        </form>`;
+
+      $('#form').onsubmit = async (e) => {
+        e.preventDefault();
+        const f = Object.fromEntries(new FormData(e.target));
+        if (f.save) store.set('billing', { first: f.first, last: f.last, street: f.street, apt: f.apt, city: f.city, phone: f.phone });
+        $('#place').disabled = true;
+        try {
+          const r = await api('/api/orders', { method: 'POST', body: {
+            items: Cart.get().map((i) => ({ id: i.id, qty: i.qty })),
+            customer_name: `${f.first} ${f.last}`.trim(),
+            address: [f.city, f.street, f.apt].filter(Boolean).join(', '),
+            phone: f.phone, note: f.note, payment: f.payment, coupon: c ? c.code : '',
+          } });
+          Cart.clear(); Coupon.clear();
+          main.innerHTML = steps(4) + `<div class="card" style="margin-bottom:48px">${emptyState('check', `Фармоиши №${r.id} қабул шуд!`,
+            `Ҳамагӣ: <b>${money(r.total)}</b>${r.discount ? ` (сарфа ${money(r.discount)})` : ''}. Мутахассиси мо ба зудӣ бо шумо тамос мегирад.`,
+            `<a href="account.html#orders" class="btn">${icon('package', 16)} Фармоишҳои ман</a>`)}</div>`;
+          window.scrollTo(0, 0);
+        } catch (err) { toast(err.message, true); $('#place').disabled = false; }
+      };
+    }
+
+    renderLayout().then((me) => { if (!me) location.href = 'login.html?next=checkout.html'; else render(); });
+  </script>
+</body>
+</html>

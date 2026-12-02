@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf7f6">
+  <title>Дилхоҳ — RealPhone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main class="container">
+    <div class="wish-head"><span class="title-bar" id="title">Дилхоҳ</span><button class="btn btn-outline" id="moveAll"></button></div>
+    <div class="products" id="grid"></div>
+
+    <section class="section">
+      <div class="section-head"><span class="title-bar">Барои шумо</span><a href="shop.html" class="link" style="text-decoration:none">Ҳама</a></div>
+      <div class="products" id="foryou"></div>
+    </section>
+  </main>
+  <div id="footer"></div>
+
+  <script src="js/common.js"></script>
+  <script>
+    let all = [];
+    $('#moveAll').innerHTML = icon('bag', 18) + ' Ҳамаро ба сабад';
+
+    function render() {
+      const ids = Wish.get();
+      const items = all.filter((p) => ids.includes(p.id));
+      $('#title').textContent = `Дилхоҳ (${items.length})`;
+      $('#moveAll').hidden = !items.length;
+      $('#grid').innerHTML = items.length ? items.map((p) => productCard(p, { remove: true, soft: true })).join('')
+        : `<div class="card" style="grid-column:1/-1">${emptyState('heart', 'Рӯйхати дилхоҳ холӣ аст', 'Дар корти телефон ба ♡ пахш кунед, то он ин ҷо илова шавад.', '<a href="shop.html" class="btn">Ба каталог</a>')}</div>`;
+      $('#foryou').innerHTML = all.filter((p) => !ids.includes(p.id)).sort((a, b) => b.rating - a.rating).slice(0, 4).map((p) => productCard(p)).join('');
+    }
+
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-unwish]');
+      if (b) { Wish.toggle(Number(b.dataset.unwish)); render(); toast('Аз рӯйхат хориҷ шуд'); }
+      if (e.target.closest('[data-wish]')) setTimeout(render, 0);
+    });
+    $('#moveAll').onclick = () => {
+      all.filter((p) => Wish.has(p.id) && p.stock > 0).forEach((p) => Cart.add(p));
+      Wish.clear(); render(); toast('Ҳама ба сабад гузаронида шуд');
+    };
+
+    renderLayout();
+    api('/api/products').then((list) => { all = list; render(); }).catch((e) => toast(e.message, true));
+  </script>
+</body>
+</html>

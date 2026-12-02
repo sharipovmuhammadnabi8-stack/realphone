@@ -2,7 +2,8 @@
 <html lang="tg">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf7f6">
   <title>Телефон — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -10,58 +11,83 @@
 </head>
 <body>
   <div id="header"></div>
-  <main class="container" id="pd"></main>
+  <main class="container" id="root"><div class="skeleton" style="margin:40px 0;min-height:480px"></div></main>
   <div id="footer"></div>
 
   <script src="js/common.js"></script>
   <script>
     let qty = 1;
-    const root = document.getElementById('pd');
     async function main() {
       renderLayout();
-      const id = new URLSearchParams(location.search).get('id');
       let p;
-      try { p = await api('/api/products/' + id); }
-      catch (e) { root.innerHTML = `<div class="card" style="margin:40px 0">${emptyState('phone', 'Телефон ёфт нашуд', esc(e.message), '<a href="index.html" class="btn">Ба каталог</a>')}</div>`; return; }
+      try { p = await api('/api/products/' + encodeURIComponent(qs('id') || '')); }
+      catch (e) {
+        $('#root').innerHTML = `<div class="card" style="margin:40px 0">${emptyState('phone', 'Телефон ёфт нашуд', esc(e.message), '<a href="shop.html" class="btn">Ба каталог</a>')}</div>`;
+        return;
+      }
       document.title = p.name + ' — RealPhone';
+      const sale = discount(p);
       const specs = [['Экран', p.screen], ['Протсессор', p.cpu], ['Хотираи оперативӣ', p.ram],
         ['Хотираи доимӣ', p.storage], ['Камера', p.camera], ['Батарея', p.battery]].filter((s) => s[1]);
-      const sale = p.old_price && p.old_price > p.price;
-      root.innerHTML = `
-        <nav class="crumbs">
-          <a href="index.html">Каталог</a><span>/</span>
-          ${p.category_name ? `<a href="index.html?category=${p.category_id}#catalog">${esc(p.category_name)}</a><span>/</span>` : ''}
-          <span style="color:var(--text)">${esc(p.name)}</span>
-        </nav>
+      const memory = [p.storage].filter(Boolean);
+
+      $('#root').innerHTML = `
+        <nav class="crumbs"><a href="index.html">Асосӣ</a><span>/</span>
+          ${p.category_name ? `<a href="shop.html?category=${p.category_id}">${esc(p.category_name)}</a><span>/</span>` : `<a href="shop.html">Каталог</a><span>/</span>`}
+          <span>${esc(p.name)}</span></nav>
         <div class="pd">
-          <div class="card pd-img"><img src="${phoneImg(p)}" alt="${esc(p.name)}"></div>
-          <div>
-            <span class="product-meta">${esc(p.brand)}</span>
-            <h1>${esc(p.name)}</h1>
-            <p class="pd-desc">${esc(p.description)}</p>
-            <div class="price">${money(p.price)}${sale ? `<s>${money(p.old_price)}</s>` : ''}</div>
-            <span class="stock ${p.stock > 0 ? 'in' : 'out'}">${p.stock > 0 ? `Дар анбор: ${p.stock} адад` : 'Тамом шуд'}</span>
-            ${p.stock > 0 ? `
-            <div class="buy-row">
-              <div class="qty"><button id="minus" aria-label="Кам">${icon('minus', 16)}</button><span id="qty">1</span><button id="plus" aria-label="Зиёд">${icon('plus', 16)}</button></div>
-              <button class="btn btn-lg" id="add">${icon('cart', 18)} Ба сабад</button>
-              <button class="btn btn-lg btn-outline" id="buy">Ҳозир харидан</button>
-            </div>` : '<div style="height:24px"></div>'}
-            ${specs.length ? `<h3 class="specs-title">Хусусиятҳо</h3><table class="specs">${specs.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : ''}
-            <div class="assure">
-              <div>${icon('shield', 18)} Кафолат 12 моҳ</div>
-              <div>${icon('truck', 18)} Расонидани ройгон</div>
-              <div>${icon('refresh', 18)} Баргардонидан 14 рӯз</div>
+          <div class="pd-gallery">
+            <div class="pd-thumbs">${[0, 1, 2].map((i) => `<button class="${i === 0 ? 'on' : ''}" aria-label="Расм ${i + 1}"><img src="${phoneImg(p)}" alt="" style="transform:${['none', 'scale(1.25)', 'scaleX(-1)'][i]}"></button>`).join('')}</div>
+            <div class="pd-main">
+              ${sale ? `<span class="pcard-tag">−${sale}%</span>` : ''}
+              <button class="icon-btn share" id="share" title="Мубодила">${icon('share', 18)}</button>
+              <img id="mainImg" src="${phoneImg(p)}" alt="${esc(p.name)}">
             </div>
           </div>
-        </div>`;
+          <div>
+            <h1>${esc(p.brand)} ${esc(p.name)}</h1>
+            <div class="pd-rating">${stars(p.rating, 16)} <span>(${p.reviews || 0} шарҳ)</span><span class="sep"></span>
+              <span class="${p.stock > 0 ? 'in-stock' : 'out-stock'}">${p.stock > 0 ? `Дар анбор (${p.stock})` : 'Тамом шуд'}</span></div>
+            <div class="pd-price"><b>${money(p.price)}</b>${sale ? `<s>${money(p.old_price)}</s><span class="save">Сарфа ${money(p.old_price - p.price)}</span>` : ''}</div>
+            <p class="pd-desc">${esc(p.description)}</p>
+            ${memory.length ? `<div class="opt-row"><span>Хотира:</span>${memory.map((m) => `<button class="opt on">${esc(m)}</button>`).join('')}</div>` : ''}
+            ${p.ram ? `<div class="opt-row"><span>RAM:</span><button class="opt on">${esc(p.ram)}</button></div>` : ''}
+            <div class="buy">
+              ${p.stock > 0 ? `<div class="qty"><button id="minus" aria-label="Кам">${icon('minus', 18)}</button><span id="qty">1</span><button id="plus" aria-label="Зиёд">${icon('plus', 18)}</button></div>
+              <button class="btn" id="buyNow">${icon('bag', 18)} Ҳозир харидан</button>` : `<button class="btn" disabled>Тамом шуд</button>`}
+              <button class="icon-btn square ${Wish.has(p.id) ? 'on' : ''}" data-wish="${p.id}" style="width:46px;height:46px" title="Ба дилхоҳ">${heartIcon(Wish.has(p.id), 20)}</button>
+            </div>
+            ${p.stock > 0 ? `<button class="btn btn-dark btn-block" id="addCart" style="margin:-8px 0 22px">${icon('cart', 18)} Ба сабад илова кардан</button>` : ''}
+            <div class="delivery">
+              <div>${icon('truck', 28)}<div><b>Расонидани ройгон</b><small>Дар Душанбе дар ҳамон рӯз, дар вилоятҳо 1–3 рӯз</small></div></div>
+              <div>${icon('refresh', 28)}<div><b>Баргардонидан</b><small>То 14 рӯз ройгон. Кафолати расмӣ 12 моҳ</small></div></div>
+            </div>
+            ${specs.length ? `<h3 class="title-bar" style="margin:28px 0 8px;font-size:18px">Хусусиятҳо</h3>
+              <table class="specs">${specs.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : ''}
+          </div>
+        </div>
+        <section class="section">
+          <div class="section-head"><span class="title-bar">Маҳсулоти монанд</span><a href="shop.html" class="link" style="text-decoration:none">Ҳама</a></div>
+          <div class="products row" id="related"></div>
+        </section>`;
+
+      document.querySelectorAll('.pd-thumbs button').forEach((b) => b.onclick = () => {
+        document.querySelectorAll('.pd-thumbs button').forEach((x) => x.classList.remove('on'));
+        b.classList.add('on'); $('#mainImg').style.transform = b.querySelector('img').style.transform;
+      });
+      $('#share').onclick = async () => {
+        try { if (navigator.share) await navigator.share({ title: p.name, url: location.href }); else { await navigator.clipboard.writeText(location.href); toast('Пайванд нусха шуд'); } } catch {}
+      };
       if (p.stock > 0) {
-        const q = document.getElementById('qty');
-        document.getElementById('minus').onclick = () => { qty = Math.max(1, qty - 1); q.textContent = qty; };
-        document.getElementById('plus').onclick = () => { qty = Math.min(p.stock, qty + 1); q.textContent = qty; };
-        document.getElementById('add').onclick = () => { Cart.add(p, qty); toast('Ба сабад илова шуд'); };
-        document.getElementById('buy').onclick = () => { Cart.add(p, qty); location.href = 'cart.html'; };
+        $('#minus').onclick = () => { qty = Math.max(1, qty - 1); $('#qty').textContent = qty; };
+        $('#plus').onclick = () => { qty = Math.min(p.stock, qty + 1); $('#qty').textContent = qty; };
+        $('#addCart').onclick = () => { Cart.add(p, qty); toast(`${qty} адад ба сабад илова шуд`); };
+        $('#buyNow').onclick = () => { Cart.add(p, qty); location.href = 'cart.html'; };
       }
+
+      const all = await api('/api/products');
+      const rel = all.filter((x) => x.id !== p.id).sort((a, b) => (b.category_id === p.category_id) - (a.category_id === p.category_id)).slice(0, 8);
+      $('#related').innerHTML = rel.map((x) => productCard(x)).join('');
     }
     main();
   </script>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="tg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf7f6">
+  <title>Тамос — RealPhone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main class="container">
+    <nav class="crumbs"><a href="index.html">Асосӣ</a><span>/</span><span>Тамос</span></nav>
+    <div class="contact-hero">
+      <div><h1>Мо барои ёрӣ омодаем</h1><p class="muted" style="margin:6px 0 0">Савол ё дархост дар бораи фармоиш доред? Бо мо тамос гиред.</p></div>
+      <span class="ibox soft" id="heroIco" style="width:56px;height:56px;border-radius:50%"></span>
+    </div>
+
+    <div class="contact-grid">
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="card cinfo">
+          <div class="cinfo-row"><span class="ibox" data-ico="call"></span><div><b>Занг занед</b> <span class="live">24/7</span></div></div>
+          <p class="muted" style="margin:0;font-size:14px">Мо ҳар рӯз, 24 соат дар як ҳафта барои хариду расонидан дастрас ҳастем.</p>
+          <a href="tel:+992000000000" style="color:var(--red);font-weight:700">+992 00 000 0000</a>
+          <div style="border-top:1px solid var(--border);margin:4px 0"></div>
+          <div class="cinfo-row"><span class="ibox" data-ico="mail"></span><div><b>Ба мо нависед</b><br><small class="muted">Ҷавоб дар 24 соат</small></div></div>
+          <p class="muted" style="margin:0;font-size:14px">Шаклро пур кунед — мо дар давоми 24 соат ҷавоб медиҳем.</p>
+          <span style="display:flex;gap:8px;align-items:center" data-ico-inline="at">info@realphone.tj</span>
+          <span style="display:flex;gap:8px;align-items:center" data-ico-inline="at">support@realphone.tj</span>
+        </div>
+        <div class="card cinfo">
+          <div class="cinfo-row"><span class="ibox soft" data-ico="pin"></span><div><b>Офиси мо</b><br><small class="muted">Душанбе, хиёбони Рӯдакӣ 1</small></div></div>
+          <div class="map"><span class="map-pin" id="mapPin"></span><div class="map-label"><span>RealPhone · Маркази Душанбе</span><a class="link" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Dushanbe+Rudaki+avenue">Харита</a></div></div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <form class="card card-pad" id="form">
+          <h3 class="title-bar" style="font-size:20px;margin-bottom:6px">Паём фиристед</h3>
+          <p class="muted" style="margin:0 0 20px;font-size:14px">Дар бораи фармоиш, ҳамкорӣ ё ягон савол нависед.</p>
+          <div class="grid-2">
+            <div class="field"><label>Номи шумо *</label><label class="input-wrap" data-ico="user"><input name="name" required placeholder="Ном"></label></div>
+            <div class="field"><label>Email *</label><label class="input-wrap" data-ico="mail"><input name="email" type="email" required placeholder="name@example.com"></label></div>
+          </div>
+          <div class="field"><label>Телефон</label><label class="input-wrap" data-ico="call"><input name="phone" type="tel" placeholder="+992 ..."></label></div>
+          <div class="field"><label>Паём *</label><textarea name="message" required rows="5" maxlength="3000" placeholder="Чӣ тавр ба шумо ёрӣ расонем?"></textarea></div>
+          <button class="btn btn-lg" id="send">Фиристодан</button>
+        </form>
+
+        <div class="grid-2 keep" style="gap:16px">
+          <div class="card card-pad center"><span class="ibox soft" data-ico="zap" style="margin:0 auto 10px"></span><b>Ҷавоби зуд</b><br><small class="muted">Миёна камтар аз 5 дақиқа</small></div>
+          <div class="card card-pad center"><span class="ibox soft" data-ico="headset" style="margin:0 auto 10px"></span><b>Дастгирии дӯстона</b><br><small class="muted">Мутахассисони таҷрибанок</small></div>
+        </div>
+
+        <div class="card card-pad faq">
+          <h3 class="title-bar" style="font-size:18px;margin-bottom:6px">Саволҳои маъмул</h3>
+          <details><summary>Фармоиши ман куҷост?<span data-chev></span></summary><p>Ба «Ҳисоби ман → Фармоишҳо» равед — ҳолати ҳар фармоиш он ҷо намоён аст.</p></details>
+          <details><summary>Баргардонидан чӣ тавр мешавад?<span data-chev></span></summary><p>Дар давоми 14 рӯз телефонро бо қуттӣ ва ҳуҷҷатҳо баргардонед — пул пурра бармегардад.</p></details>
+          <details><summary>Кафолат чанд вақт аст?<span data-chev></span></summary><p>Ҳамаи телефонҳо кафолати расмии 12-моҳа доранд.</p></details>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="footer"></div>
+
+  <script src="js/common.js"></script>
+  <script>
+    document.querySelectorAll('[data-ico]').forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.ico, el.classList.contains('input-wrap') ? 19 : 20)));
+    document.querySelectorAll('[data-ico-inline]').forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icoInline, 16)));
+    $('#heroIco').innerHTML = icon('headset', 26);
+    document.querySelectorAll('[data-chev]').forEach((el) => el.innerHTML = icon('chevronDown', 18));
+    $('#mapPin').innerHTML = `<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS.pin}</svg>`;
+    $('#send').insertAdjacentHTML('afterbegin', icon('send', 18) + ' ');
+
+    renderLayout().then((me) => {
+      if (me) { $('#form').name.value = me.name; $('#form').email.value = me.email; $('#form').phone.value = me.phone || ''; }
+    });
+    $('#form').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/messages', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+        e.target.message.value = '';
+        toast('Паём фиристода шуд. Ташаккур!');
+      } catch (err) { toast(err.message, true); }
+    };
+  </script>
+</body>
+</html>

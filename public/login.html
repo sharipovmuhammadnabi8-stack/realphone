@@ -2,7 +2,8 @@
 <html lang="tg">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf7f6">
   <title>Ворид шудан — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -10,26 +11,44 @@
 </head>
 <body>
   <div id="header"></div>
-  <main class="auth-wrap">
-    <div class="card auth-card">
-      <h1>Хуш омадед</h1>
-      <p class="sub">Барои идома ба ҳисоби худ ворид шавед</p>
-      <form id="form">
-        <div class="field"><label>Email</label><input name="email" type="email" required autocomplete="email" placeholder="name@example.com"></div>
-        <div class="field"><label>Парол</label><input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"></div>
-        <button class="btn btn-block btn-lg">Ворид шудан</button>
-      </form>
-      <div class="auth-foot">Ҳисоб надоред? <a href="register.html">Бақайдгирӣ</a></div>
+  <main class="auth">
+    <div class="auth-visual">
+      <div class="phone-stack"><img src="img/phones/iphone-16-pro.jpg" alt=""></div>
+      <span class="auth-pill" id="pill">REALPHONE ID</span>
+    </div>
+    <div class="auth-form">
+      <div class="auth-box">
+        <h1 class="title-bar" style="font-size:28px">Ворид шудан</h1>
+        <p class="sub">Маълумоти худро ворид кунед, то фармоишҳо ва рӯйхати дилхоҳро бинед</p>
+        <form id="form">
+          <div class="field"><span class="field-label">EMAIL <small>Ҳатмӣ</small></span>
+            <label class="input-wrap" data-ico="mail"><input name="email" type="email" required autocomplete="email" placeholder="Email-и шумо"></label></div>
+          <div class="field"><span class="field-label">ПАРОЛ <a href="contact.html">Паролро фаромӯш кардед?</a></span>
+            <label class="input-wrap" data-ico="lock"><input name="password" type="password" required autocomplete="current-password" placeholder="Пароли худро ворид кунед"><button type="button" class="eye" aria-label="Нишон додани парол"></button></label></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 22px">
+            <label class="check"><input type="checkbox" checked> Дар ин дастгоҳ дар хотир дор</label>
+            <small class="muted" style="display:flex;align-items:center;gap:4px" id="ssl">256-bit SSL</small>
+          </div>
+          <button class="btn btn-block btn-lg" id="submit">Ворид шудан</button>
+        </form>
+        <div class="divider">ё</div>
+        <p class="auth-foot">Ҳисоб надоред? <a href="register.html" class="link">Бақайдгирӣ</a></p>
+      </div>
     </div>
   </main>
-  <div id="footer"></div>
 
   <script src="js/common.js"></script>
   <script>
-    const next = new URLSearchParams(location.search).get('next');
-    const go = (u) => location.href = next && /^[a-z]+.html$/.test(next) ? next : (u.role === 'admin' ? 'admin.html' : 'account.html');
-    renderLayout().then((me) => { if (me) go(me); });
-    document.getElementById('form').onsubmit = async (e) => {
+    document.querySelectorAll('[data-ico]').forEach((l) => l.insertAdjacentHTML('afterbegin', icon(l.dataset.ico, 19)));
+    $('#pill').insertAdjacentHTML('afterbegin', icon('bag', 16));
+    $('#ssl').insertAdjacentHTML('afterbegin', icon('shield', 14));
+    $('#submit').insertAdjacentHTML('beforeend', ' ' + icon('arrowRight', 18));
+    bindEyes();
+
+    const next = qs('next');
+    const go = (u) => location.href = next && /^[a-z]+\.html(#\w+)?$/.test(next) ? next : (u.role === 'admin' ? 'admin.html' : 'account.html');
+    renderLayout({ noTabbar: false }).then((me) => { if (me) go(me); });
+    $('#form').onsubmit = async (e) => {
       e.preventDefault();
       try {
         const { user } = await api('/api/auth/login', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });

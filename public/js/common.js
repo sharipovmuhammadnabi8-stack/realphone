@@ -1,15 +1,27 @@
+// =========================================================
+// RealPhone — JavaScript-и умумӣ барои ҳамаи саҳифаҳо
+// =========================================================
+
 // ---------- SVG иконкаҳо ----------
 const ICONS = {
-  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
-  cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2.5 3h2.7l2.4 12.2a1 1 0 0 0 1 .8h9.3a1 1 0 0 0 1-.8L20.5 7H6"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  cart: '<path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  heart: '<path d="M12 20s-7.5-4.6-9.3-9.1C1.5 7.6 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.5 3.1 4.3 6.4C19.5 15.4 12 20 12 20z"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   truck: '<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
   shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  headset: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1z"/><path d="M17 19c0 1.5-2 2.5-5 2.5"/>',
   card: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/>',
+  cash: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
   refresh: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>',
   phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
   tablet: '<rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
@@ -18,6 +30,7 @@ const ICONS = {
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
   wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.2"/>',
   zap: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  flame: '<path d="M12 21c-4 0-7-2.7-7-6.5 0-3 2-5 3.5-6.5.3 2 1.3 3 2.5 3.5C11 8 12 5 14.5 3c.4 3 4.5 5.5 4.5 11 0 4-3 7-7 7z"/>',
   tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   package: '<path d="m3 7 9-4 9 4v10l-9 4-9-4z"/><path d="m3 7 9 4 9-4M12 11v10"/>',
@@ -31,38 +44,50 @@ const ICONS = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   arrowLeft: '<path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>',
   arrowRight: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+  chevronLeft: '<path d="m15 6-6 6 6 6"/>',
+  chevronRight: '<path d="m9 6 6 6-6 6"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
   alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
   pin: '<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
   call: '<path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
   message: '<path d="M4 4h16v12H8l-4 4z"/>',
   money: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  at: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+  send: '<path d="M21 3 3 10l7 3 3 7z"/><path d="m10 13 4-4"/>',
+  share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/>',
+  code: '<path d="m8 6-6 6 6 6M16 6l6 6-6 6"/>',
   arrowUp: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   arrowDown: '<path d="M12 5v14M6 13l6 6 6-6"/>',
 };
-// Иконкаҳое, ки барои категорияҳо интихоб кардан мумкин
 const CATEGORY_ICONS = ['phone', 'star', 'wallet', 'zap', 'tag', 'tablet', 'watch', 'headphones', 'grid', 'package'];
 
 function icon(name, size = 20, cls = '') {
   return `<svg class="ico ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.phone}</svg>`;
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.phone}</svg>`;
 }
+const heartIcon = (on, size = 18) => on
+  ? `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${ICONS.heart}</svg>`
+  : icon('heart', size);
 
-// Дар GitHub Pages сервер нест — API дар худи браузер кор мекунад (js/static-api.js)
+// ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
 if (STATIC) document.write('<script src="js/static-api.js"><\/script>');
 
-// ---------- Ёрирасонҳои умумӣ ----------
+// ---------- Ёрирасонҳо ----------
 async function api(url, opts = {}) {
+  if (STATIC) return StaticAPI.handle(url, opts);
   const o = { headers: {}, ...opts };
   if (o.body && !(o.body instanceof FormData)) {
     o.headers['Content-Type'] = 'application/json';
     o.body = JSON.stringify(o.body);
   }
-  if (STATIC) return StaticAPI.handle(url, opts);
   const res = await fetch(url, o);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Хатогӣ рух дод');
@@ -71,31 +96,42 @@ async function api(url, opts = {}) {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-const money = (n) => Number(n || 0).toLocaleString('ru-RU') + ' смн';
-
-const date = (s) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString('ru-RU',
+const money = (n) => Number(n || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' смн';
+const date = (s) => new Date(String(s).replace(' ', 'T') + 'Z').toLocaleString('ru-RU',
   { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const qs = (k) => new URLSearchParams(location.search).get(k);
+const $ = (sel, root = document) => root.querySelector(sel);
 
 const STATUS = { new: 'Нав', processing: 'Дар коркард', shipped: 'Фиристода шуд', done: 'Супорида шуд', cancelled: 'Бекор шуд' };
 const statusBadge = (s) => `<span class="status ${s}">${STATUS[s] || s}</span>`;
-
 const emptyState = (ico, title, text = '', action = '') =>
-  `<div class="empty"><div class="empty-ico">${icon(ico, 28)}</div><h3>${title}</h3>${text ? `<p>${text}</p>` : ''}${action}</div>`;
+  `<div class="empty"><div class="empty-ico">${icon(ico, 30)}</div><h3>${title}</h3>${text ? `<p>${text}</p>` : ''}${action}</div>`;
+const initial = (name) => esc(String(name || '?').trim()[0] || '?').toUpperCase();
+const sectionHead = (eyebrow, title, right = '') =>
+  `<span class="eyebrow">${eyebrow}</span><div class="section-head"><h2>${title}</h2>${right}</div>`;
 
-// Расми пешфарз барои телефон (SVG), агар расм набошад
+// Расми телефон ё ҷойгузини SVG
 function phoneImg(p) {
   if (p.image) return p.image.replace(/^\/(?=img\/|uploads\/)/, '');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
-    <rect x="100" y="35" width="100" height="230" rx="20" fill="#f1f3f8" stroke="#cdd2de" stroke-width="3"/>
-    <rect x="132" y="47" width="36" height="8" rx="4" fill="#cdd2de"/>
-    <text x="150" y="158" text-anchor="middle" fill="#8a91a8" font-family="Inter,Segoe UI,Arial" font-size="15" font-weight="600">${esc(p.brand)}</text></svg>`;
+    <rect x="100" y="35" width="100" height="230" rx="20" fill="#fff" stroke="#d9d0ce" stroke-width="3"/>
+    <rect x="132" y="47" width="36" height="8" rx="4" fill="#d9d0ce"/>
+    <text x="150" y="158" text-anchor="middle" fill="#a08f8c" font-family="Inter,Segoe UI,Arial" font-size="15" font-weight="600">${esc(p.brand)}</text></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function stars(rating = 0, size = 14) {
+  const full = Math.round(Number(rating) || 0);
+  let s = '';
+  for (let i = 1; i <= 5; i++) {
+    s += `<svg class="${i <= full ? '' : 'off'}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS.star}</svg>`;
+  }
+  return `<span class="stars" aria-label="Рейтинг ${rating}">${s}</span>`;
 }
 
 function toast(msg, err = false) {
   let t = document.querySelector('.toast');
-  if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   t.innerHTML = icon(err ? 'alert' : 'check', 18) + `<span>${esc(msg)}</span>`;
   t.classList.toggle('err', err);
   t.classList.add('show');
@@ -103,15 +139,22 @@ function toast(msg, err = false) {
   t._h = setTimeout(() => t.classList.remove('show'), 2800);
 }
 
-// ---------- Сабад (localStorage) ----------
+// ---------- Нигоҳдорӣ дар браузер ----------
+const store = {
+  get(k, def) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? def; } catch { return def; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
 const Cart = {
-  get() { try { return JSON.parse(localStorage.getItem('cart')) || []; } catch { return []; } },
-  save(c) { try { localStorage.setItem('cart', JSON.stringify(c)); } catch {} updateCartBadge(); },
+  get() { return store.get('cart', []); },
+  save(c) { store.set('cart', c); updateBadges(); },
   add(p, qty = 1) {
+    if (p.stock <= 0) return toast('Ин маҳсулот тамом шудааст', true);
     const c = Cart.get();
     const it = c.find((i) => i.id === p.id);
     if (it) it.qty = Math.min(it.qty + qty, p.stock);
-    else c.push({ id: p.id, name: p.name, brand: p.brand, price: p.price, image: p.image, stock: p.stock, qty: Math.min(qty, p.stock) });
+    else c.push({ id: p.id, name: p.name, brand: p.brand, price: p.price, old_price: p.old_price, image: p.image,
+      stock: p.stock, ram: p.ram, storage: p.storage, qty: Math.min(qty, p.stock) });
     Cart.save(c);
   },
   setQty(id, qty) { const c = Cart.get(); const it = c.find((i) => i.id === id); if (it) it.qty = Math.max(1, Math.min(qty, it.stock)); Cart.save(c); },
@@ -120,9 +163,98 @@ const Cart = {
   count() { return Cart.get().reduce((s, i) => s + i.qty, 0); },
   total() { return Cart.get().reduce((s, i) => s + i.qty * i.price, 0); },
 };
-function updateCartBadge() {
-  const b = document.getElementById('cartBadge');
-  if (b) { const n = Cart.count(); b.textContent = n; b.style.display = n ? '' : 'none'; }
+
+const Wish = {
+  get() { return store.get('wishlist', []); },
+  has(id) { return Wish.get().includes(id); },
+  toggle(id) {
+    const w = Wish.get();
+    const on = !w.includes(id);
+    store.set('wishlist', on ? [...w, id] : w.filter((x) => x !== id));
+    updateBadges();
+    return on;
+  },
+  clear() { store.set('wishlist', []); updateBadges(); },
+};
+
+const Coupon = {
+  get() { return store.get('coupon', null); },
+  set(c) { store.set('coupon', c); },
+  clear() { try { localStorage.removeItem('coupon'); } catch {} },
+};
+
+function updateBadges() {
+  const n = Cart.count();
+  const w = Wish.get().length;
+  document.querySelectorAll('[data-badge="cart"]').forEach((b) => { b.textContent = n; b.style.display = n ? '' : 'none'; });
+  document.querySelectorAll('[data-badge="wish"]').forEach((b) => { b.textContent = w; b.style.display = w ? '' : 'none'; });
+}
+
+// ---------- Корти маҳсулот (ҳамаи саҳифаҳо) ----------
+const PRODUCTS = {}; // id → маҳсулот, барои тугмаҳои «ба сабад» ва «дилхоҳ»
+
+function discount(p) { return p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0; }
+
+function productCard(p, opts = {}) {
+  PRODUCTS[p.id] = p;
+  const sale = discount(p);
+  const tag = opts.tag || (sale ? `−${sale}%` : '');
+  const tagCls = opts.tagCls || '';
+  return `
+    <article class="pcard">
+      <a class="pcard-img" href="product.html?id=${p.id}" aria-label="${esc(p.name)}">
+        ${tag ? `<span class="pcard-tag ${tagCls}">${tag}</span>` : ''}
+        <img src="${phoneImg(p)}" alt="${esc(p.name)}" loading="lazy">
+      </a>
+      <div class="pcard-acts">
+        ${opts.remove ? `<button class="icon-btn danger" data-unwish="${p.id}" title="Хориҷ кардан">${icon('trash', 16)}</button>`
+          : `<button class="icon-btn ${Wish.has(p.id) ? 'on' : ''}" data-wish="${p.id}" title="Ба дилхоҳ">${heartIcon(Wish.has(p.id), 17)}</button>
+             <a class="icon-btn" href="product.html?id=${p.id}" title="Дидан">${icon('eye', 17)}</a>`}
+      </div>
+      <div class="pcard-body">
+        <a class="pcard-name" href="product.html?id=${p.id}">${esc(p.name)}</a>
+        <div class="price"><b>${money(p.price)}</b>${sale ? `<s>${money(p.old_price)}</s>` : ''}</div>
+        <div class="rating">${stars(p.rating)} <span>(${p.reviews || 0})</span></div>
+      </div>
+      <div class="pcard-foot">
+        <button class="btn btn-block ${opts.soft ? '' : 'btn-dark'}" data-add="${p.id}" ${p.stock > 0 ? '' : 'disabled'}>
+          ${icon('cart', 17)} ${p.stock > 0 ? 'Ба сабад' : 'Тамом шуд'}</button>
+      </div>
+    </article>`;
+}
+
+// Тугмаҳои корт дар ҳар саҳифа кор мекунанд
+document.addEventListener('click', (e) => {
+  const add = e.target.closest('[data-add]');
+  if (add && PRODUCTS[add.dataset.add]) {
+    e.preventDefault();
+    const p = PRODUCTS[add.dataset.add];
+    Cart.add(p); if (p.stock > 0) toast(`«${p.name}» ба сабад илова шуд`);
+    return;
+  }
+  const w = e.target.closest('[data-wish]');
+  if (w) {
+    e.preventDefault();
+    const id = Number(w.dataset.wish);
+    const on = Wish.toggle(id);
+    document.querySelectorAll(`[data-wish="${id}"]`).forEach((b) => { b.classList.toggle('on', on); b.innerHTML = heartIcon(on, 17); });
+    toast(on ? 'Ба рӯйхати дилхоҳ илова шуд' : 'Аз рӯйхати дилхоҳ хориҷ шуд');
+  }
+});
+
+// ---------- Ҳисобкунаки вақт (Flash Sales) ----------
+function countdown(el, target) {
+  const pad = (n) => String(n).padStart(2, '0');
+  const tick = () => {
+    let s = Math.max(0, Math.floor((target - Date.now()) / 1000));
+    const d = Math.floor(s / 86400); s %= 86400;
+    const h = Math.floor(s / 3600); s %= 3600;
+    const m = Math.floor(s / 60); s %= 60;
+    el.innerHTML = [['Рӯз', d], ['Соат', h], ['Дақ', m], ['Сон', s]]
+      .map(([l, v]) => `<div class="unit"><small>${l}</small><b>${pad(v)}</b></div>`).join('<i>:</i>');
+  };
+  tick();
+  return setInterval(tick, 1000);
 }
 
 // ---------- Корбари ҷорӣ ----------
@@ -136,39 +268,81 @@ async function logout() {
   location.href = 'index.html';
 }
 
-const LOGO = `<a href="index.html" class="logo"><span class="logo-mark">${icon('phone', 18)}</span><span>Real<b>Phone</b></span></a>`;
+const LOGO = `<a href="index.html" class="logo"><span class="logo-mark">${icon('phone', 17)}</span><span>Real<b>Phone</b></span></a>`;
 
-// ---------- Header / Footer ----------
-async function renderLayout() {
+// ---------- Header, менюи поёнӣ ва footer ----------
+async function renderLayout(opts = {}) {
   await loadMe();
   const here = location.pathname.split('/').pop() || 'index.html';
-  const link = (href, label, ico) =>
-    `<a href="${href}" class="${here === href ? 'active' : ''}">${icon(ico, 18)}<span class="lbl">${label}</span></a>`;
+  const navLink = (href, label) => `<a href="${href}" class="${here === href ? 'active' : ''}">${label}</a>`;
+  const accountHref = ME ? 'account.html' : 'login.html';
+
   const h = document.getElementById('header');
   if (h) h.outerHTML = `
     <header class="header"><div class="container">
       ${LOGO}
-      <nav class="nav">
-        ${link('index.html', 'Каталог', 'grid')}
-        <a href="cart.html" class="nav-cart ${here === 'cart.html' ? 'active' : ''}">${icon('cart', 18)}<span class="lbl">Сабад</span><span class="cart-badge" id="cartBadge"></span></a>
-        ${ME ? link('account.html', esc(ME.name.split(' ')[0]), 'user') : `<a href="login.html" class="btn btn-sm">${icon('login', 16)}Ворид шудан</a>`}
+      <nav class="nav-links" aria-label="Менюи асосӣ">
+        ${navLink('index.html', 'Асосӣ')}${navLink('shop.html', 'Каталог')}${navLink('contact.html', 'Тамос')}${navLink('about.html', 'Дар бораи мо')}
       </nav>
+      <form class="search" action="shop.html" role="search">
+        ${icon('search', 18)}<input name="q" type="search" placeholder="Ҷустуҷӯ..." value="${esc(qs('q') || '')}" aria-label="Ҷустуҷӯ">
+      </form>
+      <div class="head-actions">
+        <a class="head-btn" href="wishlist.html" title="Дилхоҳ">${icon('heart', 22)}<span class="badge-dot" data-badge="wish"></span></a>
+        <a class="head-btn hide-m" href="cart.html" title="Сабад">${icon('cart', 22)}<span class="badge-dot" data-badge="cart"></span></a>
+        ${ME ? `<a href="account.html" class="avatar" title="${esc(ME.name)}">${initial(ME.name)}</a>`
+             : `<a class="head-btn" href="login.html" title="Ворид шудан">${icon('user', 22)}</a>`}
+      </div>
     </div></header>`;
+
+  // Менюи поёнӣ — танҳо дар телефон намоён аст (CSS)
+  if (!opts.noTabbar) {
+    const tab = (href, label, ico, badge = '', match = [href]) =>
+      `<a href="${href}" class="${match.includes(here) ? 'active' : ''}">${icon(ico, 23)}${badge}<span>${label}</span></a>`;
+    document.body.insertAdjacentHTML('beforeend', `
+      <nav class="tabbar" aria-label="Менюи поёнӣ">
+        ${tab('index.html', 'Асосӣ', 'home')}
+        ${tab('shop.html', 'Каталог', 'compass', '', ['shop.html', 'product.html'])}
+        ${tab('cart.html', 'Сабад', 'cart', '<span class="badge-dot" data-badge="cart"></span>', ['cart.html', 'checkout.html'])}
+        ${tab('wishlist.html', 'Дилхоҳ', 'heart')}
+        ${tab(accountHref, 'Ҳисоб', 'user', '', ['account.html', 'login.html', 'register.html'])}
+      </nav>`);
+  }
+
   const f = document.getElementById('footer');
   if (f) f.outerHTML = `
     <footer class="footer"><div class="container">
       <div class="footer-grid">
-        <div>${LOGO}<p class="muted">Смартфонҳои аслӣ бо кафолати расмӣ ва расонидани зуд дар тамоми шаҳр.</p></div>
-        <div><h4>Мағоза</h4><a href="index.html">Каталог</a><a href="cart.html">Сабад</a><a href="account.html">Кабинети ман</a></div>
-        <div><h4>Тамос</h4>
-          <span>${icon('call', 16)} +992 00 000 0000</span>
-          <span>${icon('mail', 16)} info@realphone.tj</span>
-          <span>${icon('pin', 16)} Душанбе, Тоҷикистон</span>
+        <div>
+          ${LOGO.replace('class="logo"', 'class="logo" style="font-size:22px"')}
+          <p>Барои фармоиши аввал аз телефон 10% тахфиф гиред — ба почта обуна шавед.</p>
+          <form class="subscribe" id="subForm"><input type="email" required placeholder="Email-и шумо" aria-label="Email"><button aria-label="Обуна">${icon('send', 18)}</button></form>
         </div>
-        <div><h4>Соатҳои корӣ</h4><span>${icon('clock', 16)} Ду–Шб: 09:00 – 20:00</span><span>${icon('clock', 16)} Якшанбе: 10:00 – 18:00</span></div>
+        <div><h4>Дастгирӣ</h4>
+          <span>Душанбе, хиёбони Рӯдакӣ 1</span><span>info@realphone.tj</span><span>+992 00 000 0000</span></div>
+        <div><h4>Пайвандҳо</h4>
+          <a href="shop.html">Каталог</a><a href="contact.html">Тамос</a><a href="about.html">Дар бораи мо</a><a href="api-docs.html">API (Swagger)</a></div>
+        <div class="f-hours"><h4>Ҳисоб</h4>
+          <a href="${accountHref}">Ҳисоби ман</a><a href="cart.html">Сабад</a><a href="wishlist.html">Дилхоҳ</a><a href="shop.html">Харид</a></div>
       </div>
       <div class="footer-bottom">© ${new Date().getFullYear()} RealPhone. Ҳамаи ҳуқуқҳо ҳифз шудаанд.</div>
     </div></footer>`;
-  updateCartBadge();
+  const sf = document.getElementById('subForm');
+  if (sf) sf.onsubmit = (e) => { e.preventDefault(); sf.reset(); toast('Ташаккур! Шумо обуна шудед'); };
+
+  updateBadges();
   return ME;
+}
+
+// Кнопкаи «нишон додани парол»
+function bindEyes(root = document) {
+  root.querySelectorAll('.eye').forEach((b) => {
+    b.innerHTML = icon('eyeOff', 20);
+    b.onclick = () => {
+      const inp = b.parentElement.querySelector('input');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      b.innerHTML = icon(show ? 'eye' : 'eyeOff', 20);
+    };
+  });
 }

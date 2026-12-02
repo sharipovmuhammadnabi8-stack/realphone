@@ -60,10 +60,30 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 `);
 
-// Муҳоҷират: сутуни category_id барои базаҳои кӯҳна
-if (!db.prepare('PRAGMA table_info(products)').all().some((c) => c.name === 'category_id')) {
-  db.exec('ALTER TABLE products ADD COLUMN category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL');
+// Муҳоҷиратҳо: сутунҳои нав барои базаҳои кӯҳна
+function addColumn(table, column, definition) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
 }
+addColumn('products', 'category_id', 'INTEGER REFERENCES categories(id) ON DELETE SET NULL');
+addColumn('products', 'rating', 'REAL NOT NULL DEFAULT 4.5');
+addColumn('products', 'reviews', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('orders', 'customer_name', "TEXT NOT NULL DEFAULT ''");
+addColumn('orders', 'payment', "TEXT NOT NULL DEFAULT 'cash'");
+addColumn('orders', 'coupon', "TEXT NOT NULL DEFAULT ''");
+addColumn('orders', 'discount', 'REAL NOT NULL DEFAULT 0');
+
+// Паёмҳо аз саҳифаи «Тамос»
+db.exec(`CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  message TEXT NOT NULL,
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
 
 // Категорияҳои аввалин
 if (db.prepare('SELECT COUNT(*) AS c FROM categories').get().c === 0) {
@@ -120,6 +140,13 @@ for (const [name, [img, cat]] of Object.entries(SEED_EXTRA)) {
   if (img) db.prepare("UPDATE products SET image=? WHERE name=? AND (image IS NULL OR image='')").run(img, name);
   db.prepare(`UPDATE products SET category_id=(SELECT id FROM categories WHERE name=?)
               WHERE name=? AND category_id IS NULL`).run(cat, name);
+}
+
+// Рейтинги намунавӣ (танҳо агар ҳанӯз шарҳ набошад)
+const SEED_RATING = { 'iPhone 16 Pro': [4.9, 128], 'iPhone 15': [4.7, 96], 'Galaxy S24 Ultra': [4.8, 88],
+  'Galaxy A55': [4.5, 64], 'Redmi Note 13 Pro': [4.6, 152], 'Xiaomi 14': [4.7, 41], 'Pixel 9': [4.6, 37], 'Honor 200': [4.4, 29] };
+for (const [name, [rating, reviews]] of Object.entries(SEED_RATING)) {
+  db.prepare('UPDATE products SET rating=?, reviews=? WHERE name=? AND reviews=0').run(rating, reviews, name);
 }
 
 db.DATA_DIR = DATA_DIR;

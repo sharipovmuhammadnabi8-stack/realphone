@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="tg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf7f6">
+  <title>Каталог — RealPhone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main class="container">
+    <nav class="crumbs"><a href="index.html">Асосӣ</a><span>/</span><span>Каталог</span></nav>
+
+    <div class="explore-bar">
+      <label class="search" id="sbox"><input id="q" type="search" placeholder="Ҷустуҷӯи телефон, бренд..." aria-label="Ҷустуҷӯ"></label>
+      <select id="sort" aria-label="Мураттабсозӣ">
+        <option value="new">Аввал навҳо</option>
+        <option value="popular">Маъмултарин</option>
+        <option value="cheap">Аввал арзонҳо</option>
+        <option value="expensive">Аввал гаронҳо</option>
+        <option value="name">Аз рӯи ном</option>
+      </select>
+      <select id="brand" aria-label="Бренд"><option value="">Ҳамаи брендҳо</option></select>
+    </div>
+    <div class="chips" id="cats"></div>
+
+    <div class="explore-top"><span class="title-bar">Каталог</span><small id="count"></small></div>
+    <div class="products" id="grid"></div>
+    <div class="center mt-24"><button class="btn btn-outline" id="more" hidden>Боз нишон деҳ</button></div>
+
+    <div class="promise">
+      <span class="ico-box" id="promiseIco"></span>
+      <div><b>Ваъдаи RealPhone</b><small>Ҳамаи телефонҳо аслӣ, бо кафолати расмӣ ва баргардонидани 14-рӯза</small></div>
+    </div>
+  </main>
+  <div id="footer"></div>
+
+  <script src="js/common.js"></script>
+  <script>
+    const PAGE = 8;
+    let shown = PAGE, list = [];
+    let category = qs('category') || '';
+    const saleOnly = qs('sale') === '1';
+    $('#q').value = qs('q') || '';
+    if (qs('sort')) $('#sort').value = qs('sort');
+    $('#sbox').insertAdjacentHTML('afterbegin', icon('search', 18));
+    $('#promiseIco').innerHTML = icon('shield', 22);
+
+    function renderGrid() {
+      $('#count').textContent = `${Math.min(shown, list.length)} аз ${list.length} нишон дода шуд`;
+      $('#grid').innerHTML = list.length ? list.slice(0, shown).map((p, i) =>
+        productCard(p, discount(p) ? {} : i === 0 && $('#sort').value === 'new' ? { tag: 'НАВ', tagCls: 'new' } : (p.reviews > 100 ? { tag: 'ТОП', tagCls: 'top' } : {}))).join('')
+        : `<div class="card" style="grid-column:1/-1">${emptyState('search', 'Ҳеҷ чиз ёфт нашуд', 'Филтр ё калимаи ҷустуҷӯро иваз кунед.')}</div>`;
+      $('#more').hidden = shown >= list.length;
+    }
+
+    async function load() {
+      const params = new URLSearchParams({ q: $('#q').value, brand: $('#brand').value, category, sort: $('#sort').value });
+      list = await api('/api/products?' + params);
+      if (saleOnly) list = list.filter((p) => discount(p));
+      shown = PAGE;
+      renderGrid();
+    }
+
+    async function loadFilters() {
+      const [cats, brands] = await Promise.all([api('/api/categories'), api('/api/brands')]);
+      $('#brand').insertAdjacentHTML('beforeend', brands.map((b) => `<option>${esc(b)}</option>`).join(''));
+      const renderCats = () => {
+        $('#cats').innerHTML = [{ id: '', name: 'Ҳама' }, ...cats].map((c) =>
+          `<button class="chip ${String(c.id) === String(category) ? 'active' : ''}" data-cat="${c.id}">${esc(c.name)}</button>`).join('');
+      };
+      renderCats();
+      $('#cats').onclick = (e) => {
+        const b = e.target.closest('[data-cat]'); if (!b) return;
+        category = b.dataset.cat; renderCats(); load();
+        history.replaceState(null, '', category ? '?category=' + category : 'shop.html');
+      };
+    }
+
+    let t; $('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(load, 250); });
+    $('#sort').onchange = load;
+    $('#brand').onchange = load;
+    $('#more').onclick = () => { shown += PAGE; renderGrid(); };
+
+    renderLayout(); loadFilters(); load().catch((e) => toast(e.message, true));
+  </script>
+</body>
+</html>

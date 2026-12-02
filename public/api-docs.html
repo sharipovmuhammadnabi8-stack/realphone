@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="tg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RealPhone API — Swagger</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css">
+  <style>
+    body { margin: 0; background: #fbf7f6; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: #2b2b2b; color: #fff; }
+    .bar a { color: #fff; text-decoration: none; font-weight: 600; }
+    .bar b { color: #e07575; }
+    .note { max-width: 1460px; margin: 16px auto 0; padding: 12px 16px; border-radius: 10px; background: #fce9e7; color: #7a2b2b; font-size: 14px; }
+    .swagger-ui .topbar { display: none; }
+    .swagger-ui .btn.execute { background: #e07575; border-color: #e07575; }
+  </style>
+</head>
+<body>
+  <div class="bar"><a href="index.html">Real<b>Phone</b> · API</a><a href="index.html">← Ба сайт</a></div>
+  <div class="note" id="note" hidden>Ин версияи демо дар GitHub Pages аст — сервер нест, бинобар ин «Try it out» кор намекунад.
+    Барои санҷиши API лоиҳаро дар компютер оғоз кунед (<code>npm start</code>) ва <code>http://localhost:3000/api/docs</code>-ро кушоед.</div>
+  <div id="swagger"></div>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+  <script>
+    const isStatic = location.hostname.endsWith('github.io');
+    document.getElementById('note').hidden = !isStatic;
+    window.ui = SwaggerUIBundle({
+      url: 'openapi.json',
+      dom_id: '#swagger',
+      deepLinking: true,
+      docExpansion: 'list',
+      tryItOutEnabled: !isStatic,
+      supportedSubmitMethods: isStatic ? [] : ['get', 'post', 'put', 'delete'],
+      requestInterceptor: (req) => { req.credentials = 'include'; return req; },
+    });
+  </script>
+</body>
+</html>

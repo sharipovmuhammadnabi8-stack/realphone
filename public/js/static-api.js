@@ -4,7 +4,8 @@
 // Ҳар меҳмон нусхаи худро дорад — тағйироти ӯ ба дигарон намерасад.
 // =========================================================
 const StaticAPI = (() => {
-  const KEY = 'rp_demo_db_v1';
+  const KEY = 'rp_demo_db_v2';
+  const COUPONS = { REALPHONE10: 10, WELCOME5: 5 };
   const SESSION = 'rp_demo_session';
   const now = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
 
@@ -13,8 +14,10 @@ const StaticAPI = (() => {
     { id: 2, name: 'Миёна', icon: 'phone', sort: 2 },
     { id: 3, name: 'Арзон', icon: 'wallet', sort: 3 },
   ];
+  const RATING = { 1: [4.9, 128], 2: [4.7, 96], 3: [4.8, 88], 4: [4.5, 64], 5: [4.6, 152], 6: [4.7, 41], 7: [4.6, 37], 8: [4.4, 29] };
   const P = (id, name, brand, category_id, price, old_price, stock, image, description, screen, cpu, ram, storage, camera, battery) =>
-    ({ id, name, brand, category_id, price, old_price, stock, image, description, screen, cpu, ram, storage, camera, battery, created_at: now() });
+    ({ id, name, brand, category_id, price, old_price, stock, image, description, screen, cpu, ram, storage, camera, battery,
+       rating: RATING[id][0], reviews: RATING[id][1], created_at: now() });
   const SEED_PRODUCTS = [
     P(1, 'iPhone 16 Pro', 'Apple', 1, 14500, 15900, 8, 'img/phones/iphone-16-pro.jpg', 'Флагмани Apple бо корпуси титанӣ ва камераи пурқувват.', '6.3" OLED 120Hz', 'A18 Pro', '8 GB', '256 GB', '48+48+12 MP', '3582 mAh'),
     P(2, 'iPhone 15', 'Apple', 2, 10200, null, 12, 'img/phones/iphone-15.jpg', 'Телефони боэътимод бо Dynamic Island ва USB‑C.', '6.1" OLED', 'A16 Bionic', '6 GB', '128 GB', '48+12 MP', '3349 mAh'),
@@ -36,10 +39,12 @@ const StaticAPI = (() => {
       d = {
         seq: { users: 1, products: 8, categories: 3, orders: 0, items: 0 },
         users: [{ id: 1, name: 'Админ', email: 'admin@realphone.tj', phone: '+992000000000', password: 'admin123', role: 'admin', created_at: now() }],
-        categories: SEED_CATEGORIES, products: SEED_PRODUCTS, orders: [],
+        categories: SEED_CATEGORIES, products: SEED_PRODUCTS, orders: [], messages: [],
       };
       save(d);
     }
+    if (!d.messages) d.messages = [];
+    if (!d.seq.messages) d.seq.messages = 0;
     return d;
   }
   function save(d) { mem = d; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} }
@@ -81,6 +86,7 @@ const StaticAPI = (() => {
       image: body.image || '', description: body.description || '',
       screen: body.screen || '', cpu: body.cpu || '', ram: body.ram || '',
       storage: body.storage || '', camera: body.camera || '', battery: body.battery || '',
+      rating: Math.min(5, Math.max(0, Number(body.rating) || 4.5)), reviews: Math.max(0, parseInt(body.reviews, 10) || 0),
     };
   }
 
@@ -121,7 +127,7 @@ const StaticAPI = (() => {
         (!q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)) &&
         (!brand || p.brand === brand) && (!cat || p.category_id === Number(cat)));
       const sorts = { cheap: (a, b) => a.price - b.price, expensive: (a, b) => b.price - a.price,
-        name: (a, b) => a.name.localeCompare(b.name), new: (a, b) => b.id - a.id };
+        name: (a, b) => a.name.localeCompare(b.name), new: (a, b) => b.id - a.id, popular: (a, b) => b.reviews - a.reviews };
       list.sort(sorts[query.get('sort')] || sorts.new);
       return list.map((p) => withCat(d, p));
     }
@@ -152,6 +158,9 @@ const StaticAPI = (() => {
       const u = me(d);
       if (!Array.isArray(body.items) || !body.items.length) fail('Сабад холӣ аст');
       if (!body.address || !body.phone) fail('Суроға ва телефон лозиманд');
+      if (body.payment && !['cash', 'card'].includes(body.payment)) fail('Тарзи пардохти нодуруст');
+      const code = String(body.coupon || '').trim().toUpperCase();
+      if (code && !COUPONS[code]) fail('Купон нодуруст аст');
       let total = 0; const items = [];
       for (const it of body.items) {
         const qty = Math.max(1, parseInt(it.qty, 10) || 1);
@@ -161,14 +170,17 @@ const StaticAPI = (() => {
         total += p.price * qty;
         items.push({ p, qty });
       }
+      const disc = code ? Math.round(total * COUPONS[code]) / 100 : 0;
+      total -= disc;
       const o = { id: ++d.seq.orders, user_id: u.id, total, status: 'new', address: body.address, phone: body.phone,
-        note: body.note || '', created_at: now(), items: [] };
+        note: body.note || '', customer_name: body.customer_name || u.name, payment: body.payment || 'cash', coupon: code, discount: disc,
+        created_at: now(), items: [] };
       for (const { p, qty } of items) {
         o.items.push({ id: ++d.seq.items, order_id: o.id, product_id: p.id, name: p.name, price: p.price, qty });
         p.stock -= qty;
       }
       d.orders.push(o); save(d);
-      return { id: o.id, total };
+      return { id: o.id, total, discount: disc };
     }
     if (method === 'GET' && path === '/api/orders/mine') {
       const u = me(d);
@@ -182,6 +194,19 @@ const StaticAPI = (() => {
       returnStock(d, o); save(d); return { ok: true };
     }
 
+    // Купон ва паём
+    if (method === 'GET' && (m = path.match(/^\/api\/coupons\/(.+)$/))) {
+      const code = decodeURIComponent(m[1]).trim().toUpperCase();
+      if (!COUPONS[code]) fail('Купон нодуруст аст');
+      return { code, percent: COUPONS[code] };
+    }
+    if (method === 'POST' && path === '/api/messages') {
+      if (!body.name || !body.email || !body.message) fail('Ном, email ва паём лозиманд');
+      const msg = { id: ++d.seq.messages, name: String(body.name).trim(), email: String(body.email).trim(), phone: body.phone || '',
+        message: String(body.message).trim().slice(0, 3000), is_read: 0, created_at: now() };
+      d.messages.push(msg); save(d); return { id: msg.id };
+    }
+
     // Панели админ
     if (path.startsWith('/api/admin/')) {
       const a = admin(d);
@@ -191,6 +216,7 @@ const StaticAPI = (() => {
         return {
           users: d.users.length, products: d.products.length, orders: d.orders.length,
           newOrders: d.orders.filter((o) => o.status === 'new').length,
+          unreadMessages: d.messages.filter((x) => !x.is_read).length,
           revenue: d.orders.filter((o) => o.status === 'done').reduce((s, o) => s + o.total, 0),
           lowStock: d.products.filter((p) => p.stock < 5).sort((x, y) => x.stock - y.stock).map(({ id, name, stock }) => ({ id, name, stock })),
           recent: [...d.orders].sort((x, y) => y.id - x.id).slice(0, 5).map((o) => ({ ...o, user_name: userOf(o).name })),
@@ -247,6 +273,13 @@ const StaticAPI = (() => {
         if (body.status === 'cancelled') returnStock(d, o); else o.status = body.status;
         save(d); return { ok: true };
       }
+      if (method === 'GET' && path === '/api/admin/messages') return [...d.messages].sort((x, y) => y.id - x.id);
+      if ((m = path.match(/^\/api\/admin\/messages\/(\d+)$/))) {
+        const msg = d.messages.find((x) => x.id === Number(m[1]));
+        if (!msg) fail('Паём ёфт нашуд');
+        if (method === 'PUT') { msg.is_read = body.is_read ? 1 : 0; save(d); return { ok: true }; }
+        if (method === 'DELETE') { d.messages = d.messages.filter((x) => x !== msg); save(d); return { ok: true }; }
+      }
       if (method === 'GET' && path === '/api/admin/users') {
         return [...d.users].sort((x, y) => y.id - x.id).map((u) => ({ ...publicUser(u), orders: d.orders.filter((o) => o.user_id === u.id).length }));
       }
@@ -280,7 +313,7 @@ const StaticAPI = (() => {
   // Эълони хурд дар боло: ин версияи демо аст
   document.addEventListener('DOMContentLoaded', () => {
     const bar = document.createElement('div');
-    bar.style.cssText = 'background:#0f1729;color:#e2e8f0;font:500 13px/1.4 Inter,Segoe UI,sans-serif;text-align:center;padding:8px 16px';
+    bar.style.cssText = 'background:#2b2b2b;color:#f3f3f3;font:500 13px/1.4 Inter,Segoe UI,sans-serif;text-align:center;padding:8px 16px';
     bar.textContent = 'Версияи демо — фармоишҳо ва ҳисобҳо танҳо дар браузери шумо нигоҳ дошта мешаванд.';
     document.body.prepend(bar);
   });

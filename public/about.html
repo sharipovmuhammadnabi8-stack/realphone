@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf7f6">
+  <title>Дар бораи мо — RealPhone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main class="container">
+    <nav class="crumbs"><a href="index.html">Асосӣ</a><span>/</span><span>Дар бораи мо</span></nav>
+
+    <section class="about-hero">
+      <div>
+        <h1 class="title-bar" style="font-size:inherit">Таърихи мо</h1>
+        <p>RealPhone дар соли 2020 дар Душанбе ҳамчун мағозаи хурди смартфонҳо оғоз ёфт. Имрӯз мо яке аз мағозаҳои онлайни боэътимоди
+          телефонҳо дар Тоҷикистон ҳастем — бо моделҳои аслии Apple, Samsung, Xiaomi, Google ва дигар брендҳо.</p>
+        <p>Мақсади мо оддӣ аст: телефони аслӣ, нархи ҳалол, кафолати расмӣ ва расонидани зуд ба дари хонаи шумо.</p>
+      </div>
+      <div class="about-visual"><span class="glow"></span><img src="img/phones/iphone-15.jpg" alt=""><span class="about-badge">Беш аз 10 000 харидори хушҳол</span></div>
+    </section>
+
+    <section class="stats-grid" id="stats"></section>
+
+    <section class="section">
+      <div class="section-head"><span class="title-bar">Дастаи мо</span><small class="muted">3 нафар</small></div>
+      <div class="team" id="team"></div>
+    </section>
+
+    <section class="services" id="services"></section>
+
+    <section class="section">
+      <div class="quote">
+        <div style="margin-bottom:12px" id="qStars"></div>
+        <p>«RealPhone тарзи хариди телефонро барои оилаи мо тағйир дод. Расонидан зуд, телефон аслӣ ва баргардонидан бе саволу ҷавоб.»</p>
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px">
+          <span class="avatar sm">М</span><div style="text-align:left"><b>Мадина Раҳимова</b><br><small class="muted">Харидори доимӣ · Душанбе</small></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="footer"></div>
+
+  <script src="js/common.js"></script>
+  <script>
+    $('#stats').innerHTML = [['users', '10.5k', 'Харидорони фаъол'], ['money', '33k', 'Фурӯши моҳона'], ['bag', '45.5k', 'Мизоҷони хушҳол', true], ['wallet', '25k', 'Даромади солона']]
+      .map(([i, n, l, hl]) => `<div class="stat-box ${hl ? 'hl' : ''}"><div class="sicon"><span>${icon(i, 22)}</span></div><b>${n}</b><small>${l}</small></div>`).join('');
+    $('#team').innerHTML = [['Фаррух Каримов', 'Асосгузор ва роҳбар', '#e07575'], ['Нигора Саидова', 'Директори амалиёт', '#2b2b2b'], ['Бахтиёр Назаров', 'Тарроҳи маҳсулот', '#c98b6b']]
+      .map(([n, r, c]) => `<div class="member"><div class="member-photo" style="background:linear-gradient(160deg,${c},#1a1a1a)">${n[0]}</div><b>${n}</b><small>${r}</small>
+        <div class="socials">${icon('send', 18)}${icon('mail', 18)}${icon('share', 18)}</div></div>`).join('');
+    $('#services').innerHTML = [['truck', 'Расонидани ройгон', 'Барои ҳамаи фармоишҳо'], ['headset', 'Дастгирии 24/7', 'Ҳамеша дар тамос'], ['shield', 'Баргардонидани пул', 'Кафолати 14 рӯз']]
+      .map(([i, t, s]) => `<div><div class="service-ico"><span>${icon(i, 24)}</span></div><b>${t}</b><small>${s}</small></div>`).join('');
+    $('#qStars').innerHTML = stars(5, 18);
+    renderLayout();
+  </script>
+</body>
+</html>
