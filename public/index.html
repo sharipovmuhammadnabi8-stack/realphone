@@ -7,7 +7,7 @@
   <title>RealPhone — Смартфонҳои аслӣ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796231609">
+  <link rel="stylesheet" href="css/style.css?v=1796231965">
 </head>
 <body>
   <div id="header"></div>
@@ -54,7 +54,7 @@
   </main>
   <div id="footer"></div>
 
-  <script src="js/common.js?v=1796231609"></script>
+  <script src="js/common.js?v=1796231965"></script>
   <script>
     // Тирчаҳо ва хизматҳо
     document.querySelectorAll('[data-scroll]').forEach((b) => {
@@ -76,9 +76,13 @@
         const sale = discount(p);
         return `<div class="slide ${i === 0 ? 'on' : ''}">
           <div>
-            <div class="slide-tag">${icon('phone', 22)} ${esc(p.brand)} · ${esc(p.name)}</div>
-            <h2>${sale ? `То ${sale}% тахфиф` : 'Модели нав'}<br>барои ${esc(p.name)}</h2>
-            <a class="shop-link" href="product.html?id=${p.id}">Харидан ${icon('arrowRight', 18)}</a>
+            <div class="slide-tag"><b>${sale ? '−' + sale + '%' : 'Нав'}</b> ${esc(p.brand)}</div>
+            <h2>${esc(p.name)}<br><em>${sale ? 'бо тахфифи махсус' : 'аллакай дар мағоза'}</em></h2>
+            <div class="slide-price"><b>${money(p.price)}</b>${p.old_price ? `<s>${money(p.old_price)}</s>` : ''}</div>
+            <div class="slide-btns">
+              <a class="btn" href="product.html?id=${p.id}">Харидан ${icon('arrowRight', 18)}</a>
+              <a class="btn btn-glass" href="shop.html${sale ? '?sale=1' : ''}">Ҳамаи тахфифҳо</a>
+            </div>
           </div>
           <div class="slide-visual"><img src="${phoneImg(p)}" alt="${esc(p.name)}"></div>
         </div>`;
@@ -112,8 +116,9 @@
       $('#best').innerHTML = [...all].sort((a, b) => (b.reviews || 0) - (a.reviews || 0)).slice(0, 4).map((p) => productCard(p)).join('');
       renderArrival(all);
 
-      $('#heroCats').innerHTML = cats.map((c) => `<a href="shop.html?category=${c.id}">${esc(c.name)} ${icon('chevronRight', 16)}</a>`).join('')
-        + `<a href="shop.html">Ҳамаи телефонҳо ${icon('chevronRight', 16)}</a>`;
+      $('#heroCats').innerHTML = '<div class="hero-cats-title">Категорияҳо</div>'
+        + cats.map((c) => `<a href="shop.html?category=${c.id}"><span class="ci">${icon(c.icon, 18)}</span><span>${esc(c.name)}<small>${c.count} модел</small></span>${icon('chevronRight', 16)}</a>`).join('')
+        + `<a class="all" href="shop.html"><span class="ci">${icon('grid', 18)}</span><span>Ҳама<small>${all.length} модел</small></span>${icon('chevronRight', 16)}</a>`;
       $('#chips').innerHTML = `<a class="chip active" href="shop.html?sale=1">${icon('flame', 16)} Тахфифҳо</a>`
         + cats.map((c) => `<a class="chip" href="shop.html?category=${c.id}">${esc(c.name)}</a>`).join('');
       $('#cats').innerHTML = cats.map((c, i) => `<a class="cat ${i === 0 ? 'active' : ''}" href="shop.html?category=${c.id}">${icon(c.icon, 34)}<span>${esc(c.name)}</span><small>${c.count} модел</small></a>`).join('');
