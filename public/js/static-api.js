@@ -265,13 +265,23 @@ const StaticAPI = (() => {
       if (method === 'GET' && path === '/api/admin/orders') {
         return [...d.orders].sort((x, y) => y.id - x.id).map((o) => ({ ...o, user_name: userOf(o).name, user_email: userOf(o).email }));
       }
-      if (method === 'PUT' && (m = path.match(/^\/api\/admin\/orders\/(\d+)$/))) {
-        if (!['new', 'processing', 'shipped', 'done', 'cancelled'].includes(body.status)) fail('Ҳолати нодуруст');
+      if ((m = path.match(/^\/api\/admin\/orders\/(\d+)$/))) {
         const o = d.orders.find((o) => o.id === Number(m[1]));
         if (!o) fail('Фармоиш ёфт нашуд');
-        if (o.status === 'cancelled') fail('Фармоиши бекоршударо тағйир додан мумкин нест');
-        if (body.status === 'cancelled') returnStock(d, o); else o.status = body.status;
-        save(d); return { ok: true };
+        if (method === 'DELETE') {
+          if (o.status !== 'cancelled') returnStock(d, o);
+          d.orders = d.orders.filter((x) => x !== o); save(d); return { ok: true };
+        }
+        if (method === 'PUT') {
+          for (const k of ['customer_name', 'phone', 'address', 'note']) if (body[k] !== undefined) o[k] = String(body[k]).trim().slice(0, 500);
+          if (body.payment !== undefined) o.payment = body.payment === 'card' ? 'card' : 'cash';
+          if (body.status !== undefined && body.status !== o.status) {
+            if (!['new', 'processing', 'shipped', 'done', 'cancelled'].includes(body.status)) fail('Ҳолати нодуруст');
+            if (o.status === 'cancelled') fail('Фармоиши бекоршударо тағйир додан мумкин нест');
+            if (body.status === 'cancelled') returnStock(d, o); else o.status = body.status;
+          }
+          save(d); return { ok: true };
+        }
       }
       if (method === 'GET' && path === '/api/admin/messages') return [...d.messages].sort((x, y) => y.id - x.id);
       if ((m = path.match(/^\/api\/admin\/messages\/(\d+)$/))) {
@@ -283,15 +293,32 @@ const StaticAPI = (() => {
       if (method === 'GET' && path === '/api/admin/users') {
         return [...d.users].sort((x, y) => y.id - x.id).map((u) => ({ ...publicUser(u), orders: d.orders.filter((o) => o.user_id === u.id).length }));
       }
+      const userFields = (u) => {
+        if (body.name !== undefined) { if (!String(body.name).trim()) fail('Ном лозим аст'); u.name = String(body.name).trim(); }
+        if (body.email !== undefined) {
+          const mail = String(body.email).trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) fail('Email нодуруст аст');
+          if (d.users.some((x) => x.email === mail && x.id !== u.id)) fail('Ин email аллакай сабт шудааст');
+          u.email = mail;
+        }
+        if (body.phone !== undefined) u.phone = String(body.phone).trim();
+        if (body.role !== undefined) { if (!['user', 'admin'].includes(body.role)) fail('Нақши нодуруст'); u.role = body.role; }
+        if (body.password) { if (String(body.password).length < 6) fail('Парол бояд на камтар аз 6 аломат бошад'); u.password = String(body.password); }
+      };
+      if (method === 'POST' && path === '/api/admin/users') {
+        if (!body.name || !body.email || !body.password) fail('Ном, email ва парол лозиманд');
+        const u = { id: d.seq.users + 1, phone: '', role: 'user', created_at: now() };
+        userFields(u); d.seq.users++; d.users.push(u); save(d); return { id: u.id };
+      }
       if ((m = path.match(/^\/api\/admin\/users\/(\d+)$/))) {
         const id = Number(m[1]);
-        if (id === a.id) fail(method === 'DELETE' ? 'Худро нест карда наметавонед' : 'Нақши худро иваз карда наметавонед');
         const u = d.users.find((u) => u.id === id);
         if (!u) fail('Корбар ёфт нашуд');
         if (method === 'PUT') {
-          if (!['user', 'admin'].includes(body.role)) fail('Нақши нодуруст');
-          u.role = body.role; save(d); return { ok: true };
+          if (id === a.id && body.role && body.role !== 'admin') fail('Нақши худро иваз карда наметавонед');
+          userFields(u); save(d); return { ok: true };
         }
+        if (method === 'DELETE' && id === a.id) fail('Худро нест карда наметавонед');
         if (method === 'DELETE') {
           d.users = d.users.filter((x) => x.id !== id);
           d.orders = d.orders.filter((o) => o.user_id !== id);

@@ -1362,7 +1362,7 @@
         "tags": [
           "Админ"
         ],
-        "summary": "Иваз кардани ҳолати фармоиш",
+        "summary": "Таҳрири фармоиш (ҳолат, мизоҷ, суроға, пардохт)",
         "security": [
           {
             "cookieAuth": []
@@ -1394,12 +1394,67 @@
                       "done",
                       "cancelled"
                     ]
+                  },
+                  "customer_name": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "payment": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "card"
+                    ]
                   }
                 }
               }
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Админ"
+        ],
+        "summary": "Нест кардани фармоиш (маҳсулот ба анбор бармегардад)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1554,6 +1609,78 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Админ"
+        ],
+        "summary": "Илова кардани корбар",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 6
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "user",
+                      "admin"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/api/admin/users/{id}": {
@@ -1561,7 +1688,7 @@
         "tags": [
           "Админ"
         ],
-        "summary": "Иваз кардани нақш",
+        "summary": "Таҳрири корбар (ном, email, телефон, нақш, парол)",
         "security": [
           {
             "cookieAuth": []
@@ -1584,6 +1711,20 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 6
+                  },
                   "role": {
                     "type": "string",
                     "enum": [

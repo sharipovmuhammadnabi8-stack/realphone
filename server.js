@@ -66,7 +66,7 @@ function admin(req, res, next) {
 }
 
 const wrap = (fn) => (req, res) => {
-  try { fn(req, res); } catch (e) { console.error(e); res.status(500).json({ error: 'Хатои сервер' }); }
+  try { fn(req, res); } catch (e) { if (e.status) return res.status(e.status).json({ error: e.message }); console.error(e); res.status(500).json({ error: 'Хатои сервер' }); }
 };
 
 // ---------- Auth ----------
@@ -156,7 +156,7 @@ app.post('/api/orders', auth, wrap((req, res) => {
     const rows = [];
     for (const it of items) {
       const qty = Math.max(1, parseInt(it.qty, 10) || 1);
-      const p = db.prepare('SELECT * FROM products WHERE id=?').get(it.id);
+      const p = db.prepare('SELECT * FROM products WHERE id=?').get(Number(it && it.id) || 0);
       if (!p) throw { user: 'Маҳсулот ёфт нашуд' };
       if (p.stock < qty) throw { user: `«${p.name}» дар анбор кам аст (${p.stock} адад)` };
       total += p.price * qty;
@@ -294,14 +294,32 @@ app.get('/api/admin/orders', auth, admin, wrap((req, res) => {
 }));
 
 app.put('/api/admin/orders/:id', auth, admin, wrap((req, res) => {
-  const { status } = req.body || {};
-  if (!['new', 'processing', 'shipped', 'done', 'cancelled'].includes(status))
-    return res.status(400).json({ error: 'Ҳолати нодуруст' });
+  const b = req.body || {};
   const o = db.prepare('SELECT * FROM orders WHERE id=?').get(req.params.id);
   if (!o) return res.status(404).json({ error: 'Фармоиш ёфт нашуд' });
-  if (status === 'cancelled' && o.status !== 'cancelled') cancelOrder(o.id);
-  else if (o.status !== 'cancelled') db.prepare('UPDATE orders SET status=? WHERE id=?').run(status, o.id);
-  else return res.status(400).json({ error: 'Фармоиши бекоршударо тағйир додан мумкин нест' });
+  // Маълумоти мизоҷ (ном, телефон, суроға, эзоҳ, пардохт)
+  const f = {};
+  for (const k of ['customer_name', 'phone', 'address', 'note']) if (b[k] !== undefined) f[k] = String(b[k]).trim().slice(0, 500);
+  if (b.payment !== undefined) f.payment = b.payment === 'card' ? 'card' : 'cash';
+  if (f.phone === '' || f.address === '') return res.status(400).json({ error: 'Телефон ва суроға лозиманд' });
+  if (Object.keys(f).length)
+    db.prepare(`UPDATE orders SET ${Object.keys(f).map((k) => k + '=?').join(',')} WHERE id=?`).run(...Object.values(f), o.id);
+  const { status } = b;
+  if (status !== undefined && status !== o.status) {
+    if (!['new', 'processing', 'shipped', 'done', 'cancelled'].includes(status))
+      return res.status(400).json({ error: 'Ҳолати нодуруст' });
+    if (o.status === 'cancelled') return res.status(400).json({ error: 'Фармоиши бекоршударо тағйир додан мумкин нест' });
+    if (status === 'cancelled') cancelOrder(o.id);
+    else db.prepare('UPDATE orders SET status=? WHERE id=?').run(status, o.id);
+  }
+  res.json({ ok: true });
+}));
+
+app.delete('/api/admin/orders/:id', auth, admin, wrap((req, res) => {
+  const o = db.prepare('SELECT * FROM orders WHERE id=?').get(req.params.id);
+  if (!o) return res.status(404).json({ error: 'Фармоиш ёфт нашуд' });
+  if (o.status !== 'cancelled') cancelOrder(o.id); // маҳсулот ба анбор бармегардад
+  db.prepare('DELETE FROM orders WHERE id=?').run(o.id);
   res.json({ ok: true });
 }));
 
@@ -311,11 +329,42 @@ app.get('/api/admin/users', auth, admin, wrap((req, res) => {
       FROM users u ORDER BY u.id DESC`).all());
 }));
 
+function userFields(b, isNew) {
+  const f = {};
+  if (b.name !== undefined) { f.name = String(b.name).trim().slice(0, 100); if (!f.name) throw httpError(400, 'Ном лозим аст'); }
+  if (b.email !== undefined) {
+    f.email = String(b.email).trim().toLowerCase();
+    if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(f.email)) throw httpError(400, 'Email нодуруст аст');
+  }
+  if (b.phone !== undefined) f.phone = String(b.phone).trim().slice(0, 30);
+  if (b.role !== undefined) { if (!['user', 'admin'].includes(b.role)) throw httpError(400, 'Нақши нодуруст'); f.role = b.role; }
+  if (b.password) {
+    if (String(b.password).length < 6) throw httpError(400, 'Парол бояд на камтар аз 6 аломат бошад');
+    f.password = bcrypt.hashSync(String(b.password), 10);
+  } else if (isNew) throw httpError(400, 'Парол лозим аст');
+  return f;
+}
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+
+app.post('/api/admin/users', auth, admin, wrap((req, res) => {
+  const b = req.body || {};
+  if (!b.name || !b.email) return res.status(400).json({ error: 'Ном, email ва парол лозиманд' });
+  const f = userFields({ role: 'user', ...b }, true);
+  if (db.prepare('SELECT id FROM users WHERE email=?').get(f.email)) return res.status(409).json({ error: 'Ин email аллакай сабт шудааст' });
+  const r = db.prepare('INSERT INTO users (name,email,phone,password,role) VALUES (?,?,?,?,?)')
+    .run(f.name, f.email, f.phone || '', f.password, f.role);
+  res.json({ id: Number(r.lastInsertRowid) });
+}));
+
 app.put('/api/admin/users/:id', auth, admin, wrap((req, res) => {
-  const { role } = req.body || {};
-  if (!['user', 'admin'].includes(role)) return res.status(400).json({ error: 'Нақши нодуруст' });
-  if (Number(req.params.id) === req.user.id) return res.status(400).json({ error: 'Нақши худро иваз карда наметавонед' });
-  db.prepare('UPDATE users SET role=? WHERE id=?').run(role, req.params.id);
+  const id = Number(req.params.id);
+  if (!db.prepare('SELECT id FROM users WHERE id=?').get(id)) return res.status(404).json({ error: 'Корбар ёфт нашуд' });
+  const f = userFields(req.body || {}, false);
+  if (id === req.user.id && f.role && f.role !== 'admin') return res.status(400).json({ error: 'Нақши худро иваз карда наметавонед' });
+  if (f.email && db.prepare('SELECT id FROM users WHERE email=? AND id<>?').get(f.email, id))
+    return res.status(409).json({ error: 'Ин email аллакай сабт шудааст' });
+  if (Object.keys(f).length)
+    db.prepare(`UPDATE users SET ${Object.keys(f).map((k) => k + '=?').join(',')} WHERE id=?`).run(...Object.values(f), id);
   res.json({ ok: true });
 }));
 

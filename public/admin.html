@@ -63,13 +63,25 @@
     </form>
   </div>
 
+  <!-- Модали таҳрири фармоиш / корбар -->
+  <div class="modal" id="emodal">
+    <form class="card modal-box" id="eform" style="max-width:560px">
+      <div class="modal-head"><h3 id="etitle"></h3><button type="button" class="icon-btn" data-eclose aria-label="Пӯшидан"></button></div>
+      <div id="ebody"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-eclose>Бекор</button>
+        <button class="btn">Нигоҳ доштан</button>
+      </div>
+    </form>
+  </div>
+
   <script src="js/common.js"></script>
   <script>
     const panel = $('#panel');
     const modal = $('#modal');
     const pform = $('#pform');
     let tab = location.hash.slice(1) || 'dashboard';
-    let products = [], categories = [], unread = 0;
+    let products = [], categories = [], orders = [], users = [], unread = 0;
 
     $('#mx').innerHTML = icon('x', 18);
     $('#uploadLbl').insertAdjacentHTML('afterbegin', icon('image', 16) + ' Боргузории расм');
@@ -185,10 +197,11 @@
       },
 
       async orders() {
-        const orders = await api('/api/admin/orders');
+        orders = await api('/api/admin/orders');
         panel.innerHTML = `<div class="panel-head"><div><h2>Фармоишҳо</h2><p>Ҳамагӣ ${orders.length} фармоиш</p></div></div>` + (orders.length ? orders.map((o) => `
           <div class="card order">
-            <div class="order-head"><div><b>Фармоиши №${o.id}</b> <span class="muted">· ${date(o.created_at)}</span></div>${statusSelect(o)}</div>
+            <div class="order-head"><div><b>Фармоиши №${o.id}</b> <span class="muted">· ${date(o.created_at)}</span></div>
+              <div style="display:flex;gap:8px;align-items:center">${statusSelect(o)}${actionBtns(`data-edito="${o.id}"`, `data-delo="${o.id}"`)}</div></div>
             <div class="order-body">
               <div class="order-info">
                 <span>${icon('user', 15)} <b>${esc(o.customer_name || o.user_name)}</b></span>
@@ -225,9 +238,10 @@
       },
 
       async users() {
-        const users = await api('/api/admin/users');
+        users = await api('/api/admin/users');
         panel.innerHTML = `
-          <div class="panel-head"><div><h2>Корбарон</h2><p>${users.length} ҳисоби сабтшуда</p></div></div>
+          <div class="panel-head"><div><h2>Корбарон</h2><p>${users.length} ҳисоби сабтшуда</p></div>
+            <button class="btn" id="addU">${icon('plus', 16)} Илова кардан</button></div>
           <div class="card table-wrap"><table class="tbl">
             <thead><tr><th>Корбар</th><th>Тамос</th><th>Фармоиш</th><th>Нақш</th><th></th></tr></thead>
             <tbody>${users.map((u) => `
@@ -237,15 +251,66 @@
                 <td>${esc(u.email)}<br><small class="muted">${esc(u.phone)}</small></td>
                 <td>${u.orders}</td>
                 <td><span class="role ${u.role}">${u.role === 'admin' ? 'Админ' : 'Корбар'}</span></td>
-                <td><div class="actions">${u.id === ME.id ? '<small class="muted">шумо</small>' : `
-                  <button class="btn btn-sm btn-ghost" data-role="${u.id}" data-to="${u.role === 'admin' ? 'user' : 'admin'}">
-                    ${icon(u.role === 'admin' ? 'arrowDown' : 'arrowUp', 14)} ${u.role === 'admin' ? 'Корбар кардан' : 'Админ кардан'}</button>
-                  <button class="icon-btn square danger" data-delu="${u.id}" title="Нест кардан">${icon('trash', 16)}</button>`}
-                </div></td>
+                <td>${u.id === ME.id ? `<div class="actions"><small class="muted">шумо</small>
+                  <button class="icon-btn square" data-editu="${u.id}" title="Таҳрир">${icon('edit', 16)}</button></div>`
+                  : actionBtns(`data-editu="${u.id}"`, `data-delu="${u.id}"`)}</td>
               </tr>`).join('')}</tbody>
           </table></div>`;
+        $('#addU').onclick = () => openUser();
       },
     };
+
+    // ---------- Модали фармоиш / корбар ----------
+    const emodal = $('#emodal'), eform = $('#eform');
+    let esave = null;
+    emodal.querySelector('.icon-btn').innerHTML = icon('x', 18);
+    const fld = (label, name, val = '', attrs = '') => `<div class="field"><label>${label}</label><input name="${name}" value="${esc(val ?? '')}" ${attrs}></div>`;
+    const sel = (label, name, opts, val) => `<div class="field"><label>${label}</label><select name="${name}">${opts.map(([k, v]) => `<option value="${k}" ${k === val ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`;
+    function openE(title, html, onSave) {
+      $('#etitle').textContent = title; $('#ebody').innerHTML = html; esave = onSave;
+      emodal.classList.add('open'); eform.querySelector('input')?.focus();
+    }
+    const closeE = () => emodal.classList.remove('open');
+    emodal.addEventListener('click', (e) => { if (e.target === emodal || e.target.closest('[data-eclose]')) closeE(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeE(); });
+    eform.onsubmit = async (e) => {
+      e.preventDefault();
+      try { await esave(Object.fromEntries(new FormData(eform))); closeE(); } catch (err) { toast(err.message, true); }
+    };
+
+    function openOrder(o) {
+      const st = Object.entries(STATUS);
+      openE('Таҳрири фармоиши №' + o.id, `
+        ${fld('Номи мизоҷ', 'customer_name', o.customer_name || o.user_name)}
+        <div class="grid-2">${fld('Телефон *', 'phone', o.phone, 'required')}
+          ${sel('Пардохт', 'payment', [['cash', 'Нақд'], ['card', 'Корт']], o.payment)}</div>
+        ${fld('Суроға *', 'address', o.address, 'required')}
+        ${fld('Эзоҳ', 'note', o.note)}
+        ${o.status === 'cancelled' ? '<p class="muted">Ин фармоиш бекор шудааст — ҳолаташро иваз кардан мумкин нест.</p>' : sel('Ҳолат', 'status', st, o.status)}`,
+      async (d) => {
+        if (d.status === 'cancelled' && o.status !== 'cancelled' && !confirm('Фармоишро бекор кунем? Маҳсулот ба анбор бармегардад.')) throw new Error('Бекор карда нашуд');
+        await api('/api/admin/orders/' + o.id, { method: 'PUT', body: d });
+        toast('Фармоиш нигоҳ дошта шуд'); tabs.orders();
+      });
+    }
+
+    function openUser(u = {}) {
+      const self = u.id === ME.id;
+      openE(u.id ? 'Таҳрири корбар' : 'Корбари нав', `
+        ${fld('Ном *', 'name', u.name, 'required')}
+        <div class="grid-2">${fld('Email *', 'email', u.email, 'type="email" required')}
+          ${fld('Телефон', 'phone', u.phone, 'type="tel"')}</div>
+        <div class="grid-2">${fld(u.id ? 'Пароли нав' : 'Парол *', 'password', '', `type="password" minlength="6" autocomplete="new-password" ${u.id ? 'placeholder="Холӣ — иваз намешавад"' : 'required'}`)}
+          ${self ? '' : sel('Нақш', 'role', [['user', 'Корбар'], ['admin', 'Админ']], u.role || 'user')}</div>`,
+      async (d) => {
+        if (!d.password) delete d.password;
+        if (u.id) await api('/api/admin/users/' + u.id, { method: 'PUT', body: d });
+        else await api('/api/admin/users', { method: 'POST', body: d });
+        toast('Корбар нигоҳ дошта шуд');
+        if (self) await loadMe();
+        tabs.users();
+      });
+    }
 
     // ---------- Модал ----------
     const imgPrev = $('#imgPrev');
@@ -304,9 +369,12 @@
         else if (b.dataset.delp) {
           if (!confirm('Ин маҳсулотро нест кунем?')) return;
           await api('/api/admin/products/' + b.dataset.delp, { method: 'DELETE' }); toast('Маҳсулот нест карда шуд'); tabs.products();
-        } else if (b.dataset.role) {
-          await api('/api/admin/users/' + b.dataset.role, { method: 'PUT', body: { role: b.dataset.to } }); toast('Нақш иваз шуд'); tabs.users();
-        } else if (b.dataset.delu) {
+        } else if (b.dataset.edito) openOrder(orders.find((o) => o.id == b.dataset.edito));
+        else if (b.dataset.delo) {
+          if (!confirm('Фармоиши №' + b.dataset.delo + '-ро пурра нест кунем? Маҳсулоташ ба анбор бармегардад.')) return;
+          await api('/api/admin/orders/' + b.dataset.delo, { method: 'DELETE' }); toast('Фармоиш нест карда шуд'); tabs.orders();
+        } else if (b.dataset.editu) openUser(users.find((u) => u.id == b.dataset.editu));
+        else if (b.dataset.delu) {
           if (!confirm('Ин корбар ва ҳамаи фармоишҳояшро нест кунем?')) return;
           await api('/api/admin/users/' + b.dataset.delu, { method: 'DELETE' }); toast('Корбар нест карда шуд'); tabs.users();
         } else if (b.dataset.read) {
