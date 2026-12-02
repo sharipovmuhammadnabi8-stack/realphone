@@ -262,14 +262,14 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .crumbs span:last-child { color: var(--text); }
 
 /* ---------- Auth ---------- */
-.auth { display: grid; grid-template-columns: 1fr 1fr; gap: 0; min-height: calc(100vh - var(--header-h)); }
+.auth { display: grid; grid-template-columns: 1fr; min-height: calc(100vh - var(--header-h)); }
 .auth-visual { position: relative; background: linear-gradient(160deg, #f6d5cf, #f2b8ad 55%, #e07575); display: grid; place-items: center; overflow: hidden; }
 .auth-visual .phone-stack { position: relative; width: 70%; max-width: 420px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0 55%, rgba(255,255,255,0) 72%); display: grid; place-items: center; }
 .auth-visual img { height: 78%; width: auto; mix-blend-mode: multiply; }
 .auth-pill { position: absolute; left: 32px; bottom: 32px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: #fff; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: .03em; color: var(--text); box-shadow: var(--shadow); }
 .auth-pill .ico { color: var(--red); }
-.auth-form { display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
-.auth-box { width: 100%; max-width: 420px; }
+.auth-form { display: flex; align-items: flex-start; justify-content: center; padding: 56px 24px; }
+.auth-box { width: 100%; max-width: 460px; background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 32px; box-shadow: var(--shadow); }
 .auth-box h1 { font-size: 30px; margin-bottom: 8px; }
 .auth-box .sub { color: var(--muted); margin: 0 0 28px; }
 .auth-foot { text-align: center; color: var(--muted); font-size: 14.5px; }
@@ -642,7 +642,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .auth-visual { margin: 16px 16px 0; border-radius: 18px; aspect-ratio: 1.9; }
   .auth-visual .phone-stack { width: 46%; }
   .auth-pill { left: 14px; bottom: 14px; font-size: 11px; padding: 6px 10px; }
-  .auth-form { padding: 24px 16px 32px; }
+  .auth-form { padding: 16px 16px 32px; }
+  .auth-box { padding: 22px 18px; border-radius: 16px; }
   .auth-box h1 { font-size: 24px; }
 
   .pd { grid-template-columns: 1fr; gap: 20px; }

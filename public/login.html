@@ -12,10 +12,6 @@
 <body>
   <div id="header"></div>
   <main class="auth">
-    <div class="auth-visual">
-      <div class="phone-stack"><img src="img/phones/iphone-16-pro.jpg" alt=""></div>
-      <span class="auth-pill" id="pill">REALPHONE ID</span>
-    </div>
     <div class="auth-form">
       <div class="auth-box">
         <div class="auth-tabs" role="tablist">
@@ -64,7 +60,6 @@
   <script src="js/common.js"></script>
   <script>
     document.querySelectorAll('[data-ico]').forEach((l) => l.insertAdjacentHTML('afterbegin', icon(l.dataset.ico, 19)));
-    $('#pill').insertAdjacentHTML('afterbegin', icon('bag', 16));
     $('#ssl').insertAdjacentHTML('afterbegin', icon('shield', 14));
     $('#submit').insertAdjacentHTML('beforeend', ' ' + icon('arrowRight', 18));
     $('#rsubmit').insertAdjacentHTML('beforeend', ' ' + icon('arrowRight', 18));
@@ -76,7 +71,6 @@
       document.querySelectorAll('[data-mode]').forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
       document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== mode; });
       document.title = (mode === 'register' ? 'Бақайдгирӣ' : 'Ворид шудан') + ' — RealPhone';
-      $('#pill').lastChild.textContent = mode === 'register' ? 'REALPHONE VIP' : 'REALPHONE ID';
       history.replaceState(null, '', location.pathname + location.search + (mode === 'register' ? '#register' : ''));
     }
     document.addEventListener('click', (e) => {
