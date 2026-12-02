@@ -263,6 +263,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 /* ---------- Auth ---------- */
 .auth { display: grid; grid-template-columns: 1fr; min-height: calc(100vh - var(--header-h)); }
+.auth-visual, .auth-pill { display: none !important; }
 .auth-visual { position: relative; background: linear-gradient(160deg, #f6d5cf, #f2b8ad 55%, #e07575); display: grid; place-items: center; overflow: hidden; }
 .auth-visual .phone-stack { position: relative; width: 70%; max-width: 420px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0 55%, rgba(255,255,255,0) 72%); display: grid; place-items: center; }
 .auth-visual img { height: 78%; width: auto; mix-blend-mode: multiply; }
