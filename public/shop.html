@@ -7,8 +7,8 @@
   <title>Категорияҳо — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="js/i18n.js?v=1796314034"></script>
-  <link rel="stylesheet" href="css/style.css?v=1796314034">
+  <script src="js/i18n.js?v=1796314432"></script>
+  <link rel="stylesheet" href="css/style.css?v=1796314432">
 </head>
 <body>
   <div id="header"></div>
@@ -46,13 +46,15 @@
   </main>
   <div id="footer"></div>
 
-  <script src="js/common.js?v=1796314034"></script>
+  <script src="js/common.js?v=1796314432"></script>
   <script>
     // Интихоби ҷорӣ: new — ҳамаи навҳо, cat — категория (навҳо), used — Б/У, sale — тахфифҳо
     let list = [], catalog = { new: 0, used: 0, categories: [] };
-    let sel = qs('condition') === 'used' ? { kind: 'used' }
+    // Пешфарз — телефонҳои Б/У (аввал iPhone); ҷустуҷӯ аз header — дар ҳамаи телефонҳо
+    let sel = qs('condition') === 'new' ? { kind: 'new' }
       : qs('category') ? { kind: 'cat', id: qs('category') }
-      : qs('sale') === '1' ? { kind: 'sale' } : { kind: 'new' };
+      : qs('sale') === '1' ? { kind: 'sale' }
+      : qs('q') && !qs('condition') ? { kind: 'all' } : { kind: 'used' };
     $('#q').value = qs('q') || '';
     if (qs('sort')) $('#sort').value = qs('sort');
     $('#sbox').insertAdjacentHTML('afterbegin', icon('search', 18));
@@ -62,15 +64,16 @@
     function selLabel() {
       if (sel.kind === 'used') return 'Истифодашуда (Б/У)';
       if (sel.kind === 'sale') return 'Тахфифҳо';
+      if (sel.kind === 'all') return 'Натиҷаи ҷустуҷӯ';
       if (sel.kind === 'cat') return (catalog.categories.find((c) => String(c.id) === String(sel.id)) || {}).name || 'Категория';
       return 'Телефонҳои нав';
     }
 
     function renderCards() {
       const cards = [
+        { key: 'used', name: 'Телефонҳои Б/У', ico: 'refresh', count: catalog.used, cls: 'used' },
         { key: 'new', name: 'Телефонҳои нав', ico: 'grid', count: catalog.new },
         ...catalog.categories.map((c) => ({ key: 'cat:' + c.id, name: c.name, ico: c.icon || 'phone', count: c.count })),
-        { key: 'used', name: 'Телефонҳои Б/У', ico: 'refresh', count: catalog.used, cls: 'used' },
       ];
       $('#catCards').innerHTML = cards.map((c) => `
         <button type="button" class="cat-card ${c.cls || ''} ${selKey(sel) === c.key ? 'on' : ''}" data-sel="${c.key}">
@@ -129,7 +132,7 @@
       const k = b.dataset.sel;
       sel = k.startsWith('cat:') ? { kind: 'cat', id: k.slice(4) } : { kind: k };
       renderCards(); load();
-      const url = sel.kind === 'cat' ? '?category=' + sel.id : sel.kind === 'used' ? '?condition=used' : 'shop.html';
+      const url = sel.kind === 'cat' ? '?category=' + sel.id : sel.kind === 'new' ? '?condition=new' : 'shop.html';
       history.replaceState(null, '', url);
       $('#listTitle').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };

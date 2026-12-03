@@ -95,6 +95,8 @@
     'Харидан': ['Купить', 'Buy now', 'Sotib olish'],
     'Тахфифҳо': ['Скидки', 'Deals', 'Chegirmalar'],
     'Слайд {n}': ['Слайд {n}', 'Slide {n}', 'Slayd {n}'],
+    'Пеш': ['Назад', 'Previous', 'Oldingi'],
+    'Баъд': ['Вперёд', 'Next', 'Keyingi'],
 
     // ---------- Каталог ----------
     'Аз рӯи бренд': ['По бренду', 'By brand', 'Brend boʻyicha'],
@@ -120,6 +122,8 @@
     'Истифодашуда (Б/У)': ['Б/у телефоны', 'Used phones', 'Ishlatilgan telefonlar'],
     'Истифодашуда': ['Б/у', 'Pre-owned', 'Ishlatilgan'],
     'Телефонҳои Б/У': ['Б/у телефоны', 'Used phones', 'Ishlatilgan telefonlar'],
+    'iPhone-ҳои Б/У': ['iPhone б/у', 'Used iPhones', 'Ishlatilgan iPhone telefonlari'],
+    'Натиҷаи ҷустуҷӯ': ['Результаты поиска', 'Search results', 'Qidiruv natijalari'],
     'Б/У': ['Б/У', 'USED', 'B/U'],
     'Ҳар телефони Б/У санҷида шудааст': ['Каждый б/у телефон проверен', 'Every used phone is inspected', 'Har bir ishlatilgan telefon tekshirilgan'],
     'Батарея, экран, камера ва ҳамаи функсияҳо пеш аз фурӯш тафтиш карда мешаванд.': ['Аккумулятор, экран, камера и все функции проверяются перед продажей.', 'The battery, display, camera and all functions are checked before sale.', 'Batareya, ekran, kamera va barcha funksiyalar sotuvdan oldin tekshiriladi.'],

@@ -187,9 +187,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .hero-cats a.all { margin-top: 6px; border-top: 1px solid var(--border); border-radius: 0 0 12px 12px; padding-top: 14px; }
 .hero-cats a:hover { background: #fdf1ef; color: var(--text); }
 .hero-cats a:hover .ci { background: var(--primary); color: #fff; }
-.slider { position: relative; border-radius: 24px; overflow: hidden; color: #fff; min-height: 380px; background: radial-gradient(120% 140% at 100% 0%, #5a2a2a 0%, rgba(90,42,42,0) 55%), radial-gradient(90% 120% at 0% 100%, #3a2323 0%, rgba(58,35,35,0) 60%), linear-gradient(135deg, #1c1a1a, #2a2222); }
+.slider { position: relative; border-radius: 24px; overflow: hidden; color: #fff; min-height: 400px; background: radial-gradient(120% 140% at 100% 0%, #5a2a2a 0%, rgba(90,42,42,0) 55%), radial-gradient(90% 120% at 0% 100%, #3a2323 0%, rgba(58,35,35,0) 60%), linear-gradient(135deg, #1c1a1a, #2a2222); }
 .slider::after { content: ""; position: absolute; right: -80px; top: -80px; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(circle, rgba(224,117,117,.35), rgba(224,117,117,0) 70%); pointer-events: none; }
-.slide { position: absolute; inset: 0; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 32px; padding: 44px 56px 52px; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; pointer-events: none; z-index: 1; }
+.slide { position: absolute; inset: 0; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 32px; padding: 40px 56px 72px; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; pointer-events: none; z-index: 1; }
 .slide.on { opacity: 1; visibility: visible; transition: opacity .5s .3s, visibility 0s; pointer-events: auto; }
 .slide-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 18px; padding: 6px 12px 6px 8px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
 .slide-tag b { background: var(--primary); color: #fff; padding: 3px 8px; border-radius: 999px; font-size: 12px; }
@@ -203,12 +203,19 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .slide-btns .btn-glass:hover { background: rgba(255,255,255,.18); }
 .slide .shop-link { display: none; }
 .slide .shop-link:hover { color: var(--primary); border-color: var(--primary); }
-.slide-visual { justify-self: center; width: min(100%, 300px); aspect-ratio: 1; border-radius: 28px; display: grid; place-items: center; background: #fff; box-shadow: 0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 10px rgba(255,255,255,.06); transform: rotate(-3deg); transition: transform .6s; }
+.slide-visual { justify-self: center; width: min(100%, 280px); aspect-ratio: 1; border-radius: 28px; display: grid; place-items: center; background: #fff; box-shadow: 0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 10px rgba(255,255,255,.06); transform: rotate(-3deg); transition: transform .6s; }
 .slide.on .slide-visual { transform: rotate(0); }
 .slide-visual img { width: 78%; height: 78%; object-fit: contain; }
-.dots { position: absolute; right: 28px; bottom: 22px; display: flex; gap: 8px; z-index: 2; }
-.dots button { width: 8px; height: 8px; border-radius: 999px; border: 0; background: rgba(255,255,255,.3); cursor: pointer; padding: 0; transition: width .3s, background .3s; }
-.dots button.on { width: 28px; background: var(--primary); }
+.dots { position: absolute; right: 24px; bottom: 18px; display: flex; align-items: center; gap: 8px; z-index: 2; }
+.slider { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.slider:active { cursor: grabbing; }
+.slider .btn { cursor: pointer; }
+.sl-arrow { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.1); color: #fff; cursor: pointer; backdrop-filter: blur(6px); transition: background .2s, border-color .2s; }
+.sl-arrow:hover { background: rgba(255,255,255,.22); border-color: rgba(255,255,255,.4); }
+.sl-arrow:first-child { margin-right: 4px; }
+.sl-arrow:last-child { margin-left: 4px; }
+.dots .dot { width: 8px; height: 8px; border-radius: 999px; border: 0; background: rgba(255,255,255,.3); cursor: pointer; padding: 0; transition: width .3s, background .3s; }
+.dots .dot.on { width: 28px; background: var(--primary); }
 
 /* ---------- Countdown ---------- */
 .flash-head { display: flex; align-items: flex-end; gap: 40px; flex-wrap: wrap; }
@@ -664,7 +671,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .slide-price s { display: none; }
   .slide-btns .btn-glass { display: none; }
   .slide-btns .btn { height: 40px; padding: 0 16px; font-size: 14px; }
-  .dots { right: 16px; bottom: 14px; }
+  .dots { right: 12px; bottom: 10px; gap: 6px; }
+  .sl-arrow { width: 30px; height: 30px; }
   .slide-tag { font-size: 11.5px; margin-bottom: 12px; padding: 4px 10px 4px 5px; }
   .slide-visual { width: 100%; border-radius: 20px; box-shadow: 0 20px 40px -16px rgba(0,0,0,.6), 0 0 0 6px rgba(255,255,255,.06); }
   .slide-visual img { width: 80%; height: 80%; }
