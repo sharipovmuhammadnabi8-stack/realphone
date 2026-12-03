@@ -1033,6 +1033,275 @@
         }
       }
     },
+    "/api/admin/pulse": {
+      "get": {
+        "tags": [
+          "Админ"
+        ],
+        "summary": "Санҷиши сабук барои огоҳии зинда (фармоиши охирин, шумораи навҳо)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ҳолати ҷорӣ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "lastOrder": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "number"
+                        },
+                        "customer_name": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "newOrders": {
+                      "type": "integer"
+                    },
+                    "unreadMessages": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/telegram": {
+      "get": {
+        "tags": [
+          "Админ"
+        ],
+        "summary": "Ҳолати огоҳиҳои Telegram: бот ва чатҳои пайвастшуда",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ҳолат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean",
+                      "description": "TELEGRAM_BOT_TOKEN муқаррар шудааст"
+                    },
+                    "bot": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "username": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "chats": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "chat_id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/telegram/link": {
+      "post": {
+        "tags": [
+          "Админ"
+        ],
+        "summary": "Пайванди якдафъаина t.me/<бот>?start=<код> (15 дақиқа)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Пайванд",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "expires_in": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/telegram/link/{code}": {
+      "get": {
+        "tags": [
+          "Админ"
+        ],
+        "summary": "Оё чат бо ин код пайваст шуд? (панел ҳар 2.5 сония мепурсад)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Натиҷа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "linked": {
+                      "type": "boolean"
+                    },
+                    "expired": {
+                      "type": "boolean"
+                    },
+                    "chat": {
+                      "type": "object",
+                      "properties": {
+                        "chat_id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/telegram/test": {
+      "post": {
+        "tags": [
+          "Админ"
+        ],
+        "summary": "Паёми санҷишӣ ба ҳамаи чатҳо",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Фиристода шуд",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sent": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/telegram/chats/{id}": {
+      "delete": {
+        "tags": [
+          "Админ"
+        ],
+        "summary": "Хомӯш кардани огоҳиҳо барои чат",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Хомӯш шуд",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/upload": {
       "post": {
         "tags": [

@@ -57,6 +57,7 @@ const ICONS = {
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   at: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
   send: '<path d="M21 3 3 10l7 3 3 7z"/><path d="m10 13 4-4"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
@@ -84,7 +85,7 @@ const heartIcon = (on, size = 18) => on
 
 // ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
-if (STATIC) document.write('<script src="js/static-api.js?v=1796314803"><\/script>');
+if (STATIC) document.write('<script src="js/static-api.js?v=1796315499"><\/script>');
 
 // ---------- Ёрирасонҳо ----------
 async function api(url, opts = {}) {

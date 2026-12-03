@@ -237,6 +237,17 @@ const StaticAPI = (() => {
           recent: [...d.orders].sort((x, y) => y.id - x.id).slice(0, 5).map((o) => ({ ...o, user_name: userOf(o).name })),
         };
       }
+      if (method === 'GET' && path === '/api/admin/pulse') {
+        const last = [...d.orders].sort((x, y) => y.id - x.id)[0];
+        return {
+          lastOrder: last ? { id: last.id, total: last.total, customer_name: last.customer_name || userOf(last).name } : null,
+          newOrders: d.orders.filter((o) => o.status === 'new').length,
+          unreadMessages: d.messages.filter((x) => !x.is_read).length,
+        };
+      }
+      // Огоҳиҳои Telegram танҳо дар сервери асосӣ кор мекунанд
+      if (method === 'GET' && path === '/api/admin/telegram') return { enabled: false, demo: true, bot: null, chats: [] };
+      if (path.startsWith('/api/admin/telegram')) fail('Дар версияи демо Telegram дастрас нест');
       if (method === 'POST' && path === '/api/admin/upload') {
         const file = body instanceof FormData ? body.get('image') : null;
         if (!file || !/^image\//.test(file.type)) fail('Файли расм лозим аст (png, jpg, webp)');

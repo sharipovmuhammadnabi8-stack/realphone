@@ -6,6 +6,7 @@ const multer = require('multer');
 const path = require('path');
 const crypto = require('crypto');
 const db = require('./db');
+const tg = require('./telegram');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -190,6 +191,8 @@ app.post('/api/orders', auth, wrap(async (req, res) => {
     return { id: o.lastInsertRowid, total, discount };
   });
   res.json(result);
+  // Огоҳӣ дар Telegram — пас аз ҷавоб, то муштарӣ интизор нашавад; хато фармоишро вайрон намекунад
+  tg.notifyOrder(result.id).catch((e) => console.error('Telegram:', e.message));
 }));
 
 async function withItems(orders) {
@@ -235,6 +238,31 @@ app.get('/api/admin/stats', auth, admin, wrap(async (req, res) => {
 }));
 
 // ---------- Категорияҳо (админ) ----------
+// Санҷиши сабук барои огоҳии зинда дар панел (ҳар 15 сония)
+app.get('/api/admin/pulse', auth, admin, wrap(async (req, res) => {
+  const [last, c] = await Promise.all([
+    db.get('SELECT id, total, customer_name FROM orders ORDER BY id DESC LIMIT 1'),
+    db.get(`SELECT (SELECT COUNT(*) FROM orders WHERE status='new') AS newOrders,
+                   (SELECT COUNT(*) FROM messages WHERE is_read=0) AS unreadMessages`),
+  ]);
+  res.json({ lastOrder: last || null, newOrders: c.newOrders, unreadMessages: c.unreadMessages });
+}));
+
+// ---------- Telegram ----------
+app.get('/api/admin/telegram', auth, admin, wrap(async (req, res) => res.json(await tg.status())));
+app.post('/api/admin/telegram/link', auth, admin, wrap(async (req, res) => {
+  if (!tg.enabled) throw httpError(400, 'Токени бот (TELEGRAM_BOT_TOKEN) муқаррар нашудааст');
+  try { res.json(await tg.newLink()); } catch (e) { throw httpError(502, e.message); }
+}));
+app.get('/api/admin/telegram/link/:code', auth, admin, wrap(async (req, res) => {
+  try { res.json(await tg.checkLink(String(req.params.code))); } catch (e) { throw httpError(502, e.message); }
+}));
+app.post('/api/admin/telegram/test', auth, admin, wrap(async (req, res) => res.json(await tg.sendTest())));
+app.delete('/api/admin/telegram/chats/:id', auth, admin, wrap(async (req, res) => {
+  if (!(await tg.removeChat(req.params.id))) throw httpError(404, 'Чат ёфт нашуд');
+  res.json({ ok: true });
+}));
+
 app.post('/api/admin/categories', auth, admin, wrap(async (req, res) => {
   const { name, icon, sort } = req.body || {};
   if (!name || !String(name).trim()) return res.status(400).json({ error: 'Номи категория лозим аст' });

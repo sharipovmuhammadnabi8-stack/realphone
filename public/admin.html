@@ -8,8 +8,8 @@
   <title>Панели идора — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796314803">
-  <link rel="stylesheet" href="css/admin.css?v=1796314803">
+  <link rel="stylesheet" href="css/style.css?v=1796315499">
+  <link rel="stylesheet" href="css/admin.css?v=1796315499">
 </head>
 <body class="adm">
   <aside class="adm-side" id="side" aria-label="Менюи админ"></aside>
@@ -92,7 +92,7 @@
     </div>
   </div>
 
-  <script src="js/common.js?v=1796314803"></script>
+  <script src="js/common.js?v=1796315499"></script>
   <script>
     const panel = $('#panel');
     const modal = $('#modal');
@@ -105,10 +105,12 @@
       orders: ['package', 'Фармоишҳо', 'Идораи фармоишҳои муштариён'],
       users: ['users', 'Корбарон', 'Ҳисобҳои сабтшуда ва нақшҳо'],
       messages: ['message', 'Паёмҳо', 'Паёмҳо аз саҳифаи «Тамос»'],
+      telegram: ['send', 'Telegram', 'Огоҳӣ дар бораи фармоишҳои нав ба телефони шумо'],
     };
     let tab = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard';
     let products = [], categories = [], orders = [], users = [], messages = [];
     const badges = { orders: 0, messages: 0 };
+    let unseen = 0, lastOrderId = null, tgWaitId = 0; // огоҳии зинда ва интизории Telegram
 
     // Ҳолати филтрҳо барои ҳар бахш
     const DEFAULTS = {
@@ -133,6 +135,7 @@
     const compact = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + 'M' : n >= 1e3 ? (Math.round(n / 100) / 10) + 'k' : String(Math.round(n));
     const shortDate = (s) => new Date(String(s).replace(' ', 'T') + 'Z').toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
     const shortTime = (s) => new Date(String(s).replace(' ', 'T') + 'Z').toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const stepCard = (n, ico, tint, t, d) => `<div class="ac step"><span class="tint ${tint}">${icon(ico, 20)}</span><div><em>ҚАДАМИ ${n}</em><b>${t}</b><p>${d}</p></div></div>`;
     const statusSelect = (o) => o.status === 'cancelled' ? statusBadge(o.status) :
       `<select class="st-select ${o.status}" data-status="${o.id}" aria-label="Ҳолати фармоиш">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
 
@@ -176,7 +179,7 @@
           <h6>Асосӣ</h6>${item('dashboard')}
           <h6>Мағоза</h6>${item('products')}${item('categories')}${item('orders', badges.orders)}
           <h6>Муштариён</h6>${item('users')}${item('messages', badges.messages)}
-          <h6>Система</h6>
+          <h6>Система</h6>${item('telegram')}
           <a href="api-docs.html" target="_blank" rel="noopener">${icon('code', 19)}<span>API (Swagger)</span>${icon('external', 14, 'ext')}</a>
           <a href="index.html" target="_blank" rel="noopener">${icon('home', 19)}<span>Ба сайт</span>${icon('external', 14, 'ext')}</a>
         </nav>
@@ -186,11 +189,12 @@
     function setHead() {
       const [, title, sub] = TABS[tab];
       $('#pageTitle').textContent = title; $('#pageSub').textContent = sub;
-      document.title = title + ' — Панели идора';
+      setTitle();
       const add = { products: 'Маҳсулоти нав', users: 'Корбари нав' }[tab];
       $('#topAdd').hidden = !add;
       if (add) $('#topAdd').innerHTML = `${icon('plus', 16)}<span class="lbl">${add}</span>`;
     }
+    const setTitle = () => { document.title = (unseen ? `(${unseen}) ` : '') + TABS[tab][1] + ' — Панели идора'; };
     async function refreshBadges() {
       const s = await api('/api/admin/stats');
       badges.orders = s.newOrders || 0; badges.messages = s.unreadMessages || 0;
@@ -334,14 +338,13 @@
         orders = await api('/api/admin/orders');
         refreshBadges().catch(() => {});
         if (!orders.length) {
-          const step = (n, ico, tint, t, d) => `<div class="ac step"><span class="tint ${tint}">${icon(ico, 20)}</span><div><em>ҚАДАМИ ${n}</em><b>${t}</b><p>${d}</p></div></div>`;
           panel.innerHTML = `<section class="ac">${emptyBox('package', 'Ҳоло фармоиш нест',
             'Вақте ки муштариён дар сайт харид мекунанд, фармоишҳо дар ин ҷо пайдо мешаванд. Шумо ҳолат, суроға ва пардохти онҳоро идора мекунед.',
             `<a class="btn btn-sm" href="shop.html" target="_blank" rel="noopener">${icon('bag', 16)} Кушодани мағоза</a>`)}</section>
             <div class="steps3">
-              ${step(1, 'bag', 'blue', 'Муштарӣ фармоиш медиҳад', 'Дар сайт телефонро ба сабад илова карда, суроға ва тарзи пардохтро интихоб мекунад.')}
-              ${step(2, 'refresh', 'amber', 'Шумо коркард мекунед', 'Ҳолатро ба «Дар коркард» ва «Фиристода шуд» иваз кунед — муштарӣ онро мебинад.')}
-              ${step(3, 'check', 'green', 'Фармоиш супорида мешавад', 'Пас аз «Супорида шуд» маблағ ба даромади мағоза илова мешавад.')}
+              ${stepCard(1, 'bag', 'blue', 'Муштарӣ фармоиш медиҳад', 'Дар сайт телефонро ба сабад илова карда, суроға ва тарзи пардохтро интихоб мекунад.')}
+              ${stepCard(2, 'refresh', 'amber', 'Шумо коркард мекунед', 'Ҳолатро ба «Дар коркард» ва «Фиристода шуд» иваз кунед — муштарӣ онро мебинад.')}
+              ${stepCard(3, 'check', 'green', 'Фармоиш супорида мешавад', 'Пас аз «Супорида шуд» маблағ ба даромади мағоза илова мешавад.')}
             </div>`;
           return;
         }
@@ -386,6 +389,49 @@
           </div>
           <div id="tbl-messages"></div></section>`;
         renderMessages();
+      },
+
+      async telegram() {
+        tgWaitId++;
+        const t = await api('/api/admin/telegram');
+        const chats = t.chats || [], on = chats.length > 0;
+        const link = t.enabled && t.bot ? await api('/api/admin/telegram/link', { method: 'POST' }).catch(() => null) : null;
+        let body;
+        if (t.demo) body = emptyBox('send', 'Дар версияи демо кор намекунад', 'Огоҳиҳои Telegram танҳо дар сервери асосии мағоза кор мекунанд.');
+        else if (!t.enabled) body = emptyBox('send', 'Токени бот муқаррар нашудааст', 'Дар файли .env сатри TELEGRAM_BOT_TOKEN=… -ро илова кунед ва серверро аз нав оғоз намоед.');
+        else if (!t.bot) body = emptyBox('alert', 'Бот ҷавоб намедиҳад', esc(t.error || 'Пайвастро ба интернет санҷед.'), `<button class="btn btn-sm" data-tab="telegram">${icon('refresh', 16)} Аз нав кӯшиш</button>`);
+        else body = `
+          <div class="tg-bot"><span class="tg-ava">${icon('send', 22)}</span>
+            <div><b>${esc(t.bot.name)}</b><a href="https://t.me/${esc(t.bot.username)}" target="_blank" rel="noopener">@${esc(t.bot.username)}</a></div>
+            <span class="pill ${on ? 'green' : 'gray'}">${on ? icon('check', 12) + ' Фаъол' : 'Пайваст нест'}</span></div>
+          <p class="tg-lead">Ҳар фармоиши нав дар як лаҳза ба Telegram меояд: мизоҷ, телефон, суроға, маҳсулот ва маблағ.</p>
+          <h4 class="tg-h">Чатҳои пайвастшуда <span class="pill gray">${chats.length}</span></h4>
+          ${on ? `<ul class="tg-chats">${chats.map((c) => `<li><span class="uav" style="background:${avColor(c.chat_id)}">${initial(c.name)}</span>
+              <div><b>${esc(c.name)}</b><span class="sub">аз ${shortDate(c.created_at)}</span></div>
+              <button class="ib del" data-tgdel="${esc(c.chat_id)}" data-name="${esc(c.name)}" title="Хомӯш кардан" aria-label="Хомӯш кардан">${icon('trash', 16)}</button></li>`).join('')}</ul>`
+            : '<p class="tg-none">Ҳоло ягон чат пайваст нест — тугмаи поёнро пахш кунед.</p>'}
+          <div class="tg-actions">
+            ${link ? `<a class="btn" href="${esc(link.url)}" target="_blank" rel="noopener" data-tglink="${esc(link.code)}">${icon('send', 16)} ${on ? 'Боз як чат пайваст кардан' : 'Пайваст кардани Telegram'}</a>`
+              : `<button class="btn" data-tab="telegram">${icon('refresh', 16)} Аз нав кӯшиш</button>`}
+            ${on ? `<button class="btn btn-outline" data-tgtest>${icon('bell', 16)} Паёми санҷишӣ</button>` : ''}
+          </div>
+          <div class="tg-wait" id="tgWait" hidden><span class="spinner"></span><span>Дар Telegram тугмаи <b>Start</b>-ро пахш кунед — ин саҳифа худаш нав мешавад.</span></div>`;
+
+        panel.innerHTML = `<div class="tg-layout">
+            <section class="ac"><div class="ac-head"><h3>${icon('send', 18)} Огоҳиҳо дар Telegram</h3></div><div class="ac-body">${body}</div></section>
+            <section class="ac"><div class="ac-head"><h3>${icon('message', 18)} Паём чунин менамояд</h3></div>
+              <div class="ac-body"><div class="tg-preview"><div class="tg-msg">
+                <b>🛒 Фармоиши нав №125</b>
+                <p>👤 Фирӯз Раҳимов<br>📞 +992 90 123 45 67<br>📍 Душанбе, хиёбони Рӯдакӣ 5<br>💳 Пули нақд</p>
+                <p>📦 <b>Маҳсулот:</b><br>• iPhone 15 Pro 256 GB × 1 — 12 900&nbsp;смн</p>
+                <p>💰 <b>Ҳамагӣ: 12 900&nbsp;смн</b></p><time>14:32</time>
+              </div></div></div></section>
+          </div>
+          <div class="steps3">
+            ${stepCard(1, 'send', 'blue', 'Тугмаро пахш кунед', 'Telegram кушода мешавад ва чати боти мағоза пайдо мешавад.')}
+            ${stepCard(2, 'check', 'green', '«Start»-ро пахш кунед', 'Бот фавран ҷавоб медиҳад: «RealPhone пайваст шуд».')}
+            ${stepCard(3, 'package', 'amber', 'Фармоишҳо меоянд', 'Ҳар фармоиши нав ҳам ба Telegram, ҳам ба ин панел бо садо меояд.')}
+          </div>`;
       },
     };
 
@@ -467,6 +513,64 @@
         : emptyBox('search', 'Паём ёфт нашуд', 'Филтр ё ҷустуҷӯро иваз кунед.');
     }
     const RENDER = { products: renderProducts, orders: renderOrders, users: renderUsers, messages: renderMessages };
+
+    // ---------- Telegram: интизори «Start» ----------
+    async function waitTelegram(code) {
+      const my = ++tgWaitId, until = Date.now() + 15 * 60e3;
+      const box = $('#tgWait'); if (box) box.hidden = false;
+      while (my === tgWaitId && Date.now() < until) {
+        await new Promise((r) => setTimeout(r, 2500));
+        if (my !== tgWaitId) return;
+        try {
+          const r = await api('/api/admin/telegram/link/' + encodeURIComponent(code));
+          if (my !== tgWaitId) return;
+          if (r.linked) { toast('Telegram пайваст шуд: ' + r.chat.name); return tabs.telegram(); }
+          if (r.expired) { toast('Мӯҳлати пайванд гузашт — тугмаро аз нав пахш кунед', true); return tabs.telegram(); }
+        } catch { /* интернет — кӯшиши навбатӣ */ }
+      }
+    }
+    panel.addEventListener('click', (e) => { const a = e.target.closest('[data-tglink]'); if (a) waitTelegram(a.dataset.tglink); });
+
+    // ---------- Огоҳии зинда: фармоиши нав (ҳар 15 сония) ----------
+    let audio = null;
+    const unlockAudio = () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} };
+    document.addEventListener('pointerdown', unlockAudio, { once: true });
+    document.addEventListener('keydown', unlockAudio, { once: true });
+    function ding() {
+      if (!audio || audio.state !== 'running') return;
+      [[880, 0], [1320, 0.16]].forEach(([f, at]) => {
+        const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + at;
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+        o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.3);
+      });
+    }
+    function hidePop() { const el = $('#orderPop'); if (el) el.classList.remove('show'); unseen = 0; setTitle(); }
+    function orderPop(o) {
+      let el = $('#orderPop');
+      if (!el) { el = document.createElement('div'); el.id = 'orderPop'; el.className = 'order-pop'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
+      el.innerHTML = `<span class="tint coral">${icon('bag', 20)}</span>
+        <div><b>${unseen > 1 ? unseen + ' фармоиши нав' : 'Фармоиши нав №' + o.id}</b><small>${money(o.total)}${o.customer_name ? ' · ' + esc(o.customer_name) : ''}</small></div>
+        <button class="btn btn-sm" data-tab="orders">Дидан</button>
+        <button class="ib" data-popclose title="Пӯшидан" aria-label="Пӯшидан">${icon('x', 16)}</button>`;
+      requestAnimationFrame(() => el.classList.add('show'));
+    }
+    const busy = () => document.querySelector('.modal.open') || (panel.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName));
+    async function pulse() {
+      try {
+        const p = await api('/api/admin/pulse');
+        const id = p.lastOrder ? p.lastOrder.id : 0;
+        const changed = badges.orders !== p.newOrders || badges.messages !== p.unreadMessages;
+        badges.orders = p.newOrders; badges.messages = p.unreadMessages;
+        if (lastOrderId !== null && id > lastOrderId) {
+          unseen += id - lastOrderId;
+          orderPop(p.lastOrder); ding(); setTitle();
+          if ((tab === 'orders' || tab === 'dashboard') && !busy()) tabs[tab]().catch(() => {});
+        }
+        lastOrderId = id;
+        if (changed) renderSide();
+      } catch { /* сервер ё интернет — дафъаи дигар */ }
+    }
 
     // ---------- Модали маҳсулот ----------
     const imgPrev = $('#imgPrev');
@@ -577,6 +681,15 @@
           if (d.stockfilter) Object.assign(S.products, DEFAULTS.products, { stock: d.stockfilter, sort: 'stock' });
           show(d.tab);
         } else if ('logout' in d) logout();
+        else if ('popclose' in d) hidePop();
+        else if ('tgtest' in d) {
+          b.disabled = true;
+          try { const r = await api('/api/admin/telegram/test', { method: 'POST' }); toast(`Паёми санҷишӣ фиристода шуд (${r.sent} чат)`); }
+          finally { b.disabled = false; }
+        } else if (d.tgdel) {
+          if (!(await ask('Telegram-ро хомӯш кунем?', `Ба «${d.name || d.tgdel}» дигар огоҳии фармоиш намеояд.`, 'Хомӯш кардан'))) return;
+          await api('/api/admin/telegram/chats/' + encodeURIComponent(d.tgdel), { method: 'DELETE' }); toast('Чат хомӯш карда шуд'); tabs.telegram();
+        }
         else if (d.page) { S[d.page].page = Number(d.to); RENDER[d.page](); $('#panel').scrollIntoView({ block: 'start' }); }
         else if (d.seg) {
           S[d.seg][d.seg === 'orders' ? 'status' : 'filter'] = d.v; S[d.seg].page = 1;
@@ -638,6 +751,8 @@
 
     function show(t) {
       tab = TABS[t] ? t : 'dashboard';
+      tgWaitId++;
+      if (tab === 'orders') hidePop();
       history.replaceState(null, '', '#' + tab);
       document.body.classList.remove('side-open');
       renderSide(); setHead();
@@ -656,6 +771,8 @@
       if (me.role !== 'admin') { location.href = 'index.html'; return; }
       show(tab);
       refreshBadges().catch(() => {});
+      pulse(); setInterval(pulse, 15000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) pulse(); });
     })();
   </script>
 </body>

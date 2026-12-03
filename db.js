@@ -111,6 +111,12 @@ CREATE TABLE IF NOT EXISTS images (
   mime TEXT NOT NULL,
   data BLOB NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Чатҳои Telegram, ки огоҳии фармоишҳои навро мегиранд
+CREATE TABLE IF NOT EXISTS tg_chats (
+  chat_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );`);
 
   // Муҳоҷиратҳо: сутунҳои нав барои базаҳои кӯҳна
@@ -188,5 +194,19 @@ CREATE TABLE IF NOT EXISTS images (
   console.log(REMOTE ? 'База: Turso (абрӣ)' : 'База: ' + path.join(DATA_DIR, 'realphone.db'));
 }
 
-db.ready = init();
+// Интернет метавонад як лаҳза канда шавад — оғози база то 5 бор такрор мешавад (init такроршаванда аст)
+async function initWithRetry() {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await init();
+    } catch (e) {
+      const network = /fetch failed|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|UND_ERR/i.test(String(e && (e.message + ' ' + ((e.cause && e.cause.code) || ''))));
+      if (!REMOTE || !network || attempt >= 5) throw e;
+      console.warn(`База дастрас нест (кӯшиши ${attempt}/5) — пас аз ${attempt * 3} сония аз нав...`);
+      await new Promise((r) => setTimeout(r, attempt * 3000));
+    }
+  }
+}
+
+db.ready = initWithRetry();
 module.exports = db;

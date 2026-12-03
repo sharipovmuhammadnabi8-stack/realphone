@@ -23,3 +23,5 @@ services:
         sync: false                # libsql://realphone-<номи-шумо>.turso.io
       - key: TURSO_AUTH_TOKEN
         sync: false                # токен аз turso.tech
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false                # токени бот аз @BotFather (огоҳии фармоишҳо дар Telegram)
