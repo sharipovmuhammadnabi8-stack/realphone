@@ -83,15 +83,38 @@ async function status() {
 // Пайванди нав барои пайваст кардани чат (як бор истифода мешавад, 15 дақиқа эътибор дорад)
 async function newLink() {
   const { username } = await getBot();
+  prune();
+  const code = crypto.randomBytes(12).toString('base64url'); // 16 аломат: A–Z a–z 0–9 _ -
+  codes.set(code, Date.now() + CODE_TTL);
+  watch(); // сервер худаш мепурсад — саҳифаи админ метавонад пӯшида бошад
+  return { code, url: `https://t.me/${username}?start=${code}`, app: `tg://resolve?domain=${username}&start=${code}`, expires_in: CODE_TTL / 1000 };
+}
+
+function prune() {
   const now = Date.now();
   for (const [c, exp] of codes) if (exp < now) codes.delete(c);
   for (const [c, v] of linked) if (v.at + CODE_TTL < now) linked.delete(c);
-  const code = crypto.randomBytes(12).toString('base64url'); // 16 аломат: A–Z a–z 0–9 _ -
-  codes.set(code, now + CODE_TTL);
-  return { code, url: `https://t.me/${username}?start=${code}`, expires_in: CODE_TTL / 1000 };
 }
 
-// Паёмҳои навро аз Telegram мегирад ва «/start <код>»-ро коркард мекунад
+// То вақте ки пайванди кушода ҳаст, ҳар 3 сония паёмҳои навро аз бот мегирем
+let watcher = null;
+function watch() {
+  if (watcher) return;
+  watcher = setInterval(() => {
+    prune();
+    if (!codes.size) { clearInterval(watcher); watcher = null; return; }
+    poll().catch(() => {}); // интернет канда шуд — дафъаи дигар
+  }, 3000);
+  if (watcher.unref) watcher.unref();
+}
+
+// Коди навтарини ҳанӯз истифоданашуда, ки ПЕШ аз ин паём сохта шудааст.
+// Telegram паёмҳоро то 24 соат нигоҳ медорад — «/start»-и кӯҳнаи шахси бегона набояд пайваст шавад.
+const codeFor = (sentAtMs) => ([...codes]
+  .filter(([, exp]) => exp > Date.now() && exp - CODE_TTL <= sentAtMs + 5000)
+  .sort((a, b) => b[1] - a[1])[0] || [])[0];
+
+// Паёмҳои навро аз Telegram мегирад ва «/start»-ро коркард мекунад
 function poll() {
   if (polling) return polling;
   polling = (async () => {
@@ -100,17 +123,24 @@ function poll() {
       offset = Math.max(offset, u.update_id + 1);
       const m = u.message;
       if (!m || typeof m.text !== 'string' || !m.text.startsWith('/start')) continue;
-      const code = (m.text.match(/^\/start(?:@\w+)?\s+([\w-]{8,64})\s*$/) || [])[1];
-      const exp = code && codes.get(code);
-      if (!exp || exp < Date.now()) {
-        send(m.chat.id, 'Салом! Ин боти огоҳиҳои мағозаи <b>RealPhone</b> аст.\nБарои пайваст шудан, тугмаи «Пайваст кардани Telegram»-ро дар панели админ пахш кунед.').catch(log);
+      const chatId = String(m.chat.id);
+      const given = (m.text.match(/^\/start(?:@\w+)?\s+([\w-]{8,64})\s*$/) || [])[1];
+      let code = given && codes.get(given) > Date.now() ? given : null;
+      // Баъзе барномаҳои Telegram кодро намефиристанд (масалан, агар чат аллакай кушода бошад):
+      // дар 15 дақиқаи пас аз пахши тугма дар панел «/start»-и оддӣ дар чати шахсӣ ҳам қабул мешавад
+      if (!code && !given && m.chat.type === 'private') code = codeFor((m.date || 0) * 1000) || null;
+      if (!code) {
+        const known = await db.get('SELECT 1 AS x FROM tg_chats WHERE chat_id = ?', chatId);
+        send(chatId, known ? '✅ Ин чат аллакай пайваст аст — фармоишҳои нав ба ин ҷо меоянд.'
+          : 'Салом! Ин боти огоҳиҳои мағозаи <b>RealPhone</b> аст.\nБарои пайваст шудан, дар панели админ бахши «Telegram» → «Пайваст кардани Telegram»-ро пахш кунед.').catch(log);
         continue;
       }
       codes.delete(code);
-      const chat = { chat_id: String(m.chat.id), name: chatName(m.chat) };
+      const chat = { chat_id: chatId, name: chatName(m.chat) };
       await db.run('INSERT INTO tg_chats (chat_id, name) VALUES (?, ?) ON CONFLICT(chat_id) DO UPDATE SET name = excluded.name', chat.chat_id, chat.name);
       linked.set(code, { ...chat, at: Date.now() });
-      send(m.chat.id, '✅ <b>RealPhone пайваст шуд!</b>\nАкнун ҳар фармоиши нав фавран ба ин чат меояд.').catch(log);
+      console.log(`Telegram: чат пайваст шуд — ${chat.name}`);
+      send(chatId, '✅ <b>RealPhone пайваст шуд!</b>\nАкнун ҳар фармоиши нав фавран ба ин чат меояд.').catch(log);
     }
   })().finally(() => { polling = null; });
   return polling;

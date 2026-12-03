@@ -25,16 +25,36 @@ const api = (exec) => ({
   },
 });
 
+// Интернет метавонад як лаҳза канда шавад. Такрор танҳо дар ҳолатҳои бехатар:
+//  • пайваст ҳатто барқарор нашуд (дархост ба база нарасидааст) — ҳар фармон;
+//  • хониш (SELECT/PRAGMA) — ҳангоми ҳама гуна хатои шабака.
+const errText = (e) => { let s = ''; for (let x = e, i = 0; x && i < 5; x = x.cause, i++) s += ` ${x.code || ''} ${x.message || ''}`; return s; };
+async function retrying(fn, sql = '', tries = 3) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      const t = errText(e);
+      const notSent = /UND_ERR_CONNECT_TIMEOUT|Connect Timeout|ECONNREFUSED|ENOTFOUND|EAI_AGAIN/i.test(t);
+      const read = /^\s*(SELECT|PRAGMA|WITH)\b/i.test(sql) && /fetch failed|ECONNRESET|ETIMEDOUT|UND_ERR|socket/i.test(t);
+      if (attempt >= tries || !(notSent || read)) throw e;
+      console.warn(`База: хатои шабака, кӯшиши ${attempt + 1}/${tries}...`);
+      await new Promise((r) => setTimeout(r, 500 * attempt));
+    }
+  }
+}
+
 const db = {
-  ...api((s) => client.execute(s)),
+  ...api((s) => retrying(() => client.execute(s), s.sql)),
   REMOTE,
   DATA_DIR,
+  retrying,
   exec: (sql) => client.executeMultiple(sql),
   // Якчанд фармони навиштан якҷоя (ё ҳама, ё ҳеҷ кадом)
-  batch: (stmts) => client.batch(stmts.map(([sql, ...args]) => ({ sql, args })), 'write'),
+  batch: (stmts) => retrying(() => client.batch(stmts.map(([sql, ...args]) => ({ sql, args })), 'write')),
   // Транзаксия: tx.get / tx.all / tx.run; хато → ROLLBACK
   async tx(fn) {
-    const t = await client.transaction('write');
+    const t = await retrying(() => client.transaction('write'));
     try {
       const out = await fn(api((s) => t.execute(s)));
       await t.commit();
