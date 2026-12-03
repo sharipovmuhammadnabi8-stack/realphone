@@ -2,27 +2,29 @@
 // Токени бот танҳо дар .env (TELEGRAM_BOT_TOKEN) нигоҳ дошта мешавад — ҳеҷ гоҳ дар код ё GitHub.
 //
 // Пайвастшавӣ: админ дар панел пайванди t.me/<бот>?start=<код>-ро мекушояд ва «Start»-ро пахш мекунад.
-// Сервер ин паёмро бо getUpdates мегирад (танҳо вақте ки панел интизор аст) ва чатро дар база нигоҳ медорад.
+// Код дар база (tg_codes) 24 соат эътибор дорад. То вақте ки коди истифоданашуда ҳаст, сервер ботро
+// бо long polling гӯш мекунад — ҳатто агар саҳифаи админ пӯшида бошад ё сервер аз нав оғоз шуда бошад.
+// Чатҳои пайвастшуда дар tg_chats нигоҳ дошта мешаванд.
 const crypto = require('crypto');
 const db = require('./db');
 
 const TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 // Пайванд ба панели админ дар паём — танҳо аз танзимот, на аз сарлавҳаи Host-и дархост (то фишинг набошад)
 const BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
-const CODE_TTL = 15 * 60 * 1000;
+const CODE_TTL = 24 * 3600 * 1000;   // пайванди бо коди махфӣ — 24 соат
+const PLAIN_WINDOW = 15 * 60 * 1000; // «/start» бе код — танҳо 15 дақиқа пас аз пахши тугма дар панел
+const LONG_POLL = 25;                // сония: Telegram ҷавобро то омадани паём нигоҳ медорад
 
-const codes = new Map();  // код → мӯҳлат (ms)
-const linked = new Map(); // код → { chat_id, name, at } — барои ҷавоб ба панел
-let bot = null;           // { username, name } аз getMe
-let offset = 0;           // update_id-и навбатӣ барои getUpdates
-let polling = null;       // дар як вақт танҳо як getUpdates
+let bot = null;         // { username, name } аз getMe
+let offset = 0;         // update_id-и навбатӣ барои getUpdates
+let polling = null;     // дар як вақт танҳо як getUpdates
+let watching = false;   // давраи гӯш кардан фаъол аст
 
 const hide = (s) => (TOKEN ? String(s).split(TOKEN).join('***') : String(s));
 const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const cut = (s, n) => { s = String(s ?? '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const money = (n) => Number(n || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' смн';
 const log = (e) => console.error('Telegram:', hide(e && e.message));
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function once(method, body) {
@@ -32,7 +34,8 @@ async function once(method, body) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
+      // long polling то 25 сония интизор мешавад — мӯҳлати дархост бояд аз он зиёд бошад
+      signal: AbortSignal.timeout(method === 'getUpdates' ? ((body.timeout || 0) + 15) * 1000 : 15000),
     });
     data = await res.json();
   } catch (e) {
@@ -80,79 +83,93 @@ async function status() {
   }
 }
 
-// Пайванди нав барои пайваст кардани чат (як бор истифода мешавад, 15 дақиқа эътибор дорад)
+// Пайванди нав барои пайваст кардани чат (як бор истифода мешавад)
 async function newLink() {
   const { username } = await getBot();
-  prune();
+  const now = Date.now();
   const code = crypto.randomBytes(12).toString('base64url'); // 16 аломат: A–Z a–z 0–9 _ -
-  codes.set(code, Date.now() + CODE_TTL);
-  watch(); // сервер худаш мепурсад — саҳифаи админ метавонад пӯшида бошад
+  await db.run('DELETE FROM tg_codes WHERE expires_at < ?', now - 3600 * 1000);
+  await db.run('INSERT INTO tg_codes (code, created_at, expires_at) VALUES (?, ?, ?)', code, now, now + CODE_TTL);
+  start();
   return { code, url: `https://t.me/${username}?start=${code}`, app: `tg://resolve?domain=${username}&start=${code}`, expires_in: CODE_TTL / 1000 };
 }
 
-function prune() {
-  const now = Date.now();
-  for (const [c, exp] of codes) if (exp < now) codes.delete(c);
-  for (const [c, v] of linked) if (v.at + CODE_TTL < now) linked.delete(c);
+// То вақте ки коди истифоданашуда ҳаст, ботро гӯш мекунем
+async function watch() {
+  if (watching || !TOKEN) return;
+  watching = true;
+  try {
+    for (;;) {
+      let pending;
+      try {
+        pending = await db.get('SELECT 1 AS x FROM tg_codes WHERE chat_id IS NULL AND expires_at > ? LIMIT 1', Date.now());
+      } catch {
+        pending = true; // база як лаҳза дастрас нест — гӯш карданро идома медиҳем
+      }
+      if (!pending) break;
+      try {
+        await poll(LONG_POLL);
+        await sleep(300);
+      } catch (e) {
+        await sleep(e.code === 409 ? 10000 : 3000); // 409: сервери дигар (масалан, Render) ҳам ҳоло гӯш мекунад
+      }
+    }
+  } finally {
+    watching = false;
+  }
 }
-
-// То вақте ки пайванди кушода ҳаст, ҳар 3 сония паёмҳои навро аз бот мегирем
-let watcher = null;
-function watch() {
-  if (watcher) return;
-  watcher = setInterval(() => {
-    prune();
-    if (!codes.size) { clearInterval(watcher); watcher = null; return; }
-    poll().catch(() => {}); // интернет канда шуд — дафъаи дигар
-  }, 3000);
-  if (watcher.unref) watcher.unref();
-}
-
-// Коди навтарини ҳанӯз истифоданашуда, ки ПЕШ аз ин паём сохта шудааст.
-// Telegram паёмҳоро то 24 соат нигоҳ медорад — «/start»-и кӯҳнаи шахси бегона набояд пайваст шавад.
-const codeFor = (sentAtMs) => ([...codes]
-  .filter(([, exp]) => exp > Date.now() && exp - CODE_TTL <= sentAtMs + 5000)
-  .sort((a, b) => b[1] - a[1])[0] || [])[0];
+// Аз server.js пас аз оғоз (агар коди кушода монда бошад) ва пас аз ҳар пайванди нав
+function start() { watch().catch(log); }
 
 // Паёмҳои навро аз Telegram мегирад ва «/start»-ро коркард мекунад
-function poll() {
+function poll(timeout = 0) {
   if (polling) return polling;
   polling = (async () => {
-    const updates = await call('getUpdates', { offset, timeout: 0, allowed_updates: ['message'] });
+    const updates = await call('getUpdates', { offset, timeout, allowed_updates: ['message'] });
     for (const u of updates) {
       offset = Math.max(offset, u.update_id + 1);
-      const m = u.message;
-      if (!m || typeof m.text !== 'string' || !m.text.startsWith('/start')) continue;
-      const chatId = String(m.chat.id);
-      const given = (m.text.match(/^\/start(?:@\w+)?\s+([\w-]{8,64})\s*$/) || [])[1];
-      let code = given && codes.get(given) > Date.now() ? given : null;
-      // Баъзе барномаҳои Telegram кодро намефиристанд (масалан, агар чат аллакай кушода бошад):
-      // дар 15 дақиқаи пас аз пахши тугма дар панел «/start»-и оддӣ дар чати шахсӣ ҳам қабул мешавад
-      if (!code && !given && m.chat.type === 'private') code = codeFor((m.date || 0) * 1000) || null;
-      if (!code) {
-        const known = await db.get('SELECT 1 AS x FROM tg_chats WHERE chat_id = ?', chatId);
-        send(chatId, known ? '✅ Ин чат аллакай пайваст аст — фармоишҳои нав ба ин ҷо меоянд.'
-          : 'Салом! Ин боти огоҳиҳои мағозаи <b>RealPhone</b> аст.\nБарои пайваст шудан, дар панели админ бахши «Telegram» → «Пайваст кардани Telegram»-ро пахш кунед.').catch(log);
-        continue;
-      }
-      codes.delete(code);
-      const chat = { chat_id: chatId, name: chatName(m.chat) };
-      await db.run('INSERT INTO tg_chats (chat_id, name) VALUES (?, ?) ON CONFLICT(chat_id) DO UPDATE SET name = excluded.name', chat.chat_id, chat.name);
-      linked.set(code, { ...chat, at: Date.now() });
-      console.log(`Telegram: чат пайваст шуд — ${chat.name}`);
-      send(chatId, '✅ <b>RealPhone пайваст шуд!</b>\nАкнун ҳар фармоиши нав фавран ба ин чат меояд.').catch(log);
+      try { await handleStart(u.message); } catch (e) { log(e); }
     }
   })().finally(() => { polling = null; });
   return polling;
 }
 
+async function handleStart(m) {
+  if (!m || typeof m.text !== 'string' || !m.text.startsWith('/start')) return;
+  const chatId = String(m.chat.id), now = Date.now();
+  const given = (m.text.match(/^\/start(?:@\w+)?\s+([\w-]{8,64})\s*$/) || [])[1];
+  const known = await db.get('SELECT 1 AS x FROM tg_chats WHERE chat_id = ?', chatId);
+  let row = given ? await db.get('SELECT code FROM tg_codes WHERE code = ? AND chat_id IS NULL AND expires_at > ?', given, now) : null;
+  // Баъзе барномаҳои Telegram кодро намефиристанд (ё коди кӯҳна мефиристанд): дар чати шахсӣ «/start»
+  // қабул мешавад, танҳо агар дар 15 дақиқаи охир дар панел тугма пахш шуда бошад ва паём ПАС аз он омада бошад.
+  // Telegram паёмҳоро то 24 соат нигоҳ медорад — «/start»-и кӯҳнаи шахси бегона пайваст намешавад.
+  if (!row && !known && m.chat.type === 'private') {
+    row = await db.get(`SELECT code FROM tg_codes WHERE chat_id IS NULL AND expires_at > ? AND created_at > ? AND created_at <= ?
+                        ORDER BY created_at DESC LIMIT 1`, now, now - PLAIN_WINDOW, (m.date || 0) * 1000 + 5000);
+  }
+  if (!row) {
+    await send(chatId, known ? '✅ Ин чат аллакай пайваст аст — фармоишҳои нав ба ин ҷо меоянд.'
+      : 'Салом! Ин боти огоҳиҳои мағозаи <b>RealPhone</b> аст.\nБарои пайваст шудан, дар панели админ бахши «Telegram» → «Пайваст кардани Telegram»-ро пахш кунед.').catch(log);
+    return;
+  }
+  // Кодро «мегирем»; агар сервери дигар онро пештар гирифта бошад — ҳеҷ кор намекунем
+  const name = chatName(m.chat);
+  const claim = await db.run('UPDATE tg_codes SET chat_id = ?, name = ? WHERE code = ? AND chat_id IS NULL', chatId, name, row.code);
+  if (!claim.changes) return;
+  await db.run('INSERT INTO tg_chats (chat_id, name) VALUES (?, ?) ON CONFLICT(chat_id) DO UPDATE SET name = excluded.name', chatId, name);
+  console.log(`Telegram: чат пайваст шуд — ${name}`);
+  const waiting = (await db.get("SELECT COUNT(*) AS n FROM orders WHERE status = 'new'")).n;
+  await send(chatId, '✅ <b>RealPhone пайваст шуд!</b>\nАкнун ҳар фармоиши нав фавран ба ин чат меояд.'
+    + (waiting ? `\n\n📦 Ҳоло ${waiting} фармоиши нав интизори коркард аст — онҳоро дар панели админ бинед.` : '')).catch(log);
+}
+
 // Панел ҳар чанд сония мепурсад: оё ин код пайваст шуд?
 async function checkLink(code) {
-  if (!linked.has(code) && codes.has(code)) await poll();
-  const hit = linked.get(code);
-  if (hit) return { linked: true, chat: { chat_id: hit.chat_id, name: hit.name } };
-  const exp = codes.get(code);
-  return exp && exp > Date.now() ? { linked: false } : { linked: false, expired: true };
+  start();
+  const r = await db.get('SELECT chat_id, name, expires_at FROM tg_codes WHERE code = ?', String(code));
+  if (r && r.chat_id) return { linked: true, chat: { chat_id: r.chat_id, name: r.name } };
+  if (!r || r.expires_at < Date.now()) return { linked: false, expired: true };
+  return { linked: false };
 }
 
 async function removeChat(chatId) {
@@ -207,4 +224,4 @@ async function notifyOrder(orderId) {
   await broadcast(orderText(o, items), 4); // то 4 кӯшиш (~17 сония), то огоҳӣ гум нашавад
 }
 
-module.exports = { enabled: !!TOKEN, status, newLink, checkLink, removeChat, sendTest, notifyOrder, orderText };
+module.exports = { enabled: !!TOKEN, start, status, newLink, checkLink, removeChat, sendTest, notifyOrder, orderText };

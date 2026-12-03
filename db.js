@@ -137,6 +137,14 @@ CREATE TABLE IF NOT EXISTS tg_chats (
   chat_id TEXT PRIMARY KEY,
   name TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Кодҳои якдафъаинаи пайвастшавӣ (t.me/<бот>?start=<код>); вақт — ms
+CREATE TABLE IF NOT EXISTS tg_codes (
+  code TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  chat_id TEXT,
+  name TEXT
 );`);
 
   // Муҳоҷиратҳо: сутунҳои нав барои базаҳои кӯҳна

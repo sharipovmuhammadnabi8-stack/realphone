@@ -468,5 +468,8 @@ app.use((err, req, res, next) => {
 });
 
 db.ready
-  .then(() => app.listen(PORT, () => console.log(`RealPhone кор мекунад: http://localhost:${PORT}`)))
+  .then(() => app.listen(PORT, () => {
+    console.log(`RealPhone кор мекунад: http://localhost:${PORT}`);
+    if (tg.enabled) tg.start(); // агар пайванди Telegram интизори «Start» бошад — гӯш карданро идома медиҳем
+  }))
   .catch((e) => { console.error('Базаро кушода нашуд:', e); process.exit(1); });
