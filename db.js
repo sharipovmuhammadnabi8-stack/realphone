@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS images (
   await addColumn('products', 'category_id', 'INTEGER REFERENCES categories(id) ON DELETE SET NULL');
   await addColumn('products', 'rating', 'REAL NOT NULL DEFAULT 4.5');
   await addColumn('products', 'reviews', 'INTEGER NOT NULL DEFAULT 0');
+  await addColumn('products', 'condition', "TEXT NOT NULL DEFAULT 'new'"); // new | used (Б/У)
   await addColumn('orders', 'customer_name', "TEXT NOT NULL DEFAULT ''");
   await addColumn('orders', 'payment', "TEXT NOT NULL DEFAULT 'cash'");
   await addColumn('orders', 'coupon', "TEXT NOT NULL DEFAULT ''");

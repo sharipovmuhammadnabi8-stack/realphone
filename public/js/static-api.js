@@ -90,6 +90,7 @@ const StaticAPI = (() => {
       screen: body.screen || '', cpu: body.cpu || '', ram: body.ram || '',
       storage: body.storage || '', camera: body.camera || '', battery: body.battery || '',
       rating: Math.min(5, Math.max(0, Number(body.rating) || 4.5)), reviews: Math.max(0, parseInt(body.reviews, 10) || 0),
+      condition: body.condition === 'used' ? 'used' : 'new',
     };
   }
 
@@ -126,9 +127,11 @@ const StaticAPI = (() => {
       const q = (query.get('q') || '').toLowerCase();
       const brand = query.get('brand') || '';
       const cat = query.get('category') || '';
+      const cond = query.get('condition') || '';
       let list = d.products.filter((p) =>
         (!q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)) &&
-        (!brand || p.brand === brand) && (!cat || p.category_id === Number(cat)));
+        (!brand || p.brand === brand) && (!cat || p.category_id === Number(cat)) &&
+        (!cond || (p.condition || 'new') === cond));
       const sorts = { cheap: (a, b) => a.price - b.price, expensive: (a, b) => b.price - a.price,
         name: (a, b) => a.name.localeCompare(b.name), new: (a, b) => b.id - a.id, popular: (a, b) => b.reviews - a.reviews,
         brand: (a, b) => brandRank(a.brand) - brandRank(b.brand) || a.brand.localeCompare(b.brand) || b.price - a.price || b.id - a.id };
@@ -136,6 +139,14 @@ const StaticAPI = (() => {
       return list.map((p) => withCat(d, p));
     }
     if (method === 'GET' && path === '/api/brands') return [...new Set(d.products.map((p) => p.brand))].sort();
+    if (method === 'GET' && path === '/api/catalog') {
+      const isNew = (p) => (p.condition || 'new') === 'new';
+      return {
+        new: d.products.filter(isNew).length, used: d.products.filter((p) => !isNew(p)).length,
+        categories: [...d.categories].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name))
+          .map((c) => ({ id: c.id, name: c.name, icon: c.icon, count: d.products.filter((p) => p.category_id === c.id && isNew(p)).length })),
+      };
+    }
     if (method === 'GET' && path === '/api/categories') {
       return [...d.categories].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name))
         .map((c) => ({ ...c, count: d.products.filter((p) => p.category_id === c.id).length }));

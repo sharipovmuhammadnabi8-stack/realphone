@@ -106,13 +106,14 @@ const BRAND_ORDER = ['Apple', 'Samsung', 'Xiaomi', 'Google', 'Honor', 'Huawei', 
 const BRAND_SQL = `CASE p.brand ${BRAND_ORDER.map((b, i) => `WHEN '${b}' THEN ${i}`).join(' ')} ELSE 99 END, p.brand, p.price DESC, p.id DESC`;
 
 app.get('/api/products', wrap(async (req, res) => {
-  const { q = '', brand = '', category = '', sort = 'new' } = req.query;
+  const { q = '', brand = '', category = '', sort = 'new', condition = '' } = req.query;
   const order = { new: 'p.id DESC', popular: 'p.reviews DESC', cheap: 'p.price ASC', expensive: 'p.price DESC', name: 'p.name ASC', brand: BRAND_SQL }[sort] || 'p.id DESC';
   const where = [];
   const params = [];
   if (q) { where.push('(p.name LIKE ? OR p.brand LIKE ?)'); params.push(`%${q}%`, `%${q}%`); }
   if (brand) { where.push('p.brand = ?'); params.push(String(brand)); }
   if (category) { where.push('p.category_id = ?'); params.push(Number(category) || 0); }
+  if (condition === 'new' || condition === 'used') { where.push('p.condition = ?'); params.push(condition); }
   const sql = `SELECT p.*, c.name category_name, c.icon category_icon FROM products p
     LEFT JOIN categories c ON c.id = p.category_id
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ${order}`;
@@ -121,6 +122,16 @@ app.get('/api/products', wrap(async (req, res) => {
 
 app.get('/api/brands', wrap(async (req, res) => {
   res.json((await db.all('SELECT DISTINCT brand FROM products ORDER BY brand')).map((r) => r.brand));
+}));
+
+// Каталог: шумораи телефонҳои нав ва Б/У ва категорияҳо (танҳо навҳо)
+app.get('/api/catalog', wrap(async (req, res) => {
+  const [categories, t] = await Promise.all([
+    db.all(`SELECT c.id, c.name, c.icon, (SELECT COUNT(*) FROM products p WHERE p.category_id=c.id AND p.condition='new') count
+            FROM categories c ORDER BY c.sort, c.name`),
+    db.get("SELECT SUM(condition='new') n, SUM(condition='used') u FROM products"),
+  ]);
+  res.json({ new: Number(t.n) || 0, used: Number(t.u) || 0, categories });
 }));
 
 app.get('/api/categories', wrap(async (req, res) => {
@@ -249,7 +260,7 @@ app.delete('/api/admin/categories/:id', auth, admin, wrap(async (req, res) => {
 }));
 
 const productFields = ['name', 'brand', 'category_id', 'price', 'old_price', 'stock', 'image', 'description',
-  'screen', 'cpu', 'ram', 'storage', 'camera', 'battery', 'rating', 'reviews'];
+  'screen', 'cpu', 'ram', 'storage', 'camera', 'battery', 'rating', 'reviews', 'condition'];
 
 function productValues(body) {
   return productFields.map((f) => {
@@ -258,6 +269,7 @@ function productValues(body) {
     if (['price', 'old_price'].includes(f)) return v === '' || v == null ? null : Number(v);
     if (f === 'stock' || f === 'reviews') return Math.max(0, parseInt(v, 10) || 0);
     if (f === 'rating') return Math.min(5, Math.max(0, Number(v) || 4.5));
+    if (f === 'condition') return v === 'used' ? 'used' : 'new';
     return v == null ? '' : String(v);
   });
 }

@@ -8,8 +8,8 @@
   <title>Панели идора — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796313407">
-  <link rel="stylesheet" href="css/admin.css?v=1796313407">
+  <link rel="stylesheet" href="css/style.css?v=1796314034">
+  <link rel="stylesheet" href="css/admin.css?v=1796314034">
 </head>
 <body class="adm">
   <aside class="adm-side" id="side" aria-label="Менюи админ"></aside>
@@ -44,6 +44,7 @@
         <div class="field"><label>Нархи кӯҳна <small>худкор</small></label><input name="old_price" type="number" min="0" step="1" title="Агар нархро кам кунед, нархи пешина худкор хат мехӯрад; агар зиёд кунед — тоза мешавад"></div>
         <div class="field"><label>Дар анбор</label><input name="stock" type="number" min="0" value="0"></div>
       </div>
+      <div class="field"><label>Ҳолати телефон</label><select name="condition"><option value="new">Нав</option><option value="used">Истифодашуда (Б/У)</option></select></div>
       <input type="hidden" name="rating"><input type="hidden" name="reviews">
       <div class="field">
         <label>Расм</label>
@@ -91,7 +92,7 @@
     </div>
   </div>
 
-  <script src="js/common.js?v=1796313407"></script>
+  <script src="js/common.js?v=1796314034"></script>
   <script>
     const panel = $('#panel');
     const modal = $('#modal');
@@ -111,7 +112,7 @@
 
     // Ҳолати филтрҳо барои ҳар бахш
     const DEFAULTS = {
-      products: { q: '', brand: '', cat: '', stock: '', sort: 'new', page: 1 },
+      products: { q: '', brand: '', cat: '', cond: '', stock: '', sort: 'new', page: 1 },
       orders: { q: '', status: 'all', page: 1 },
       users: { q: '', role: '', page: 1 },
       messages: { q: '', filter: 'all' },
@@ -286,6 +287,7 @@
             <label class="tsearch">${icon('search', 18)}<input data-f="products.q" value="${esc(st.q)}" placeholder="Ҷустуҷӯи ном ё бренд…" aria-label="Ҷустуҷӯ"></label>
             <select class="tsel" data-f="products.brand" aria-label="Бренд">${opt('', 'Ҳамаи брендҳо', st.brand)}${brands.map((b) => opt(b, b, st.brand)).join('')}</select>
             <select class="tsel" data-f="products.cat" aria-label="Категория">${opt('', 'Ҳамаи категорияҳо', st.cat)}${categories.map((c) => opt(c.id, c.name, st.cat)).join('')}${opt('none', 'Бе категория', st.cat)}</select>
+            <select class="tsel" data-f="products.cond" aria-label="Ҳолат">${opt('', 'Нав ва Б/У', st.cond)}${opt('new', 'Танҳо нав', st.cond)}${opt('used', 'Танҳо Б/У', st.cond)}</select>
             <select class="tsel" data-f="products.stock" aria-label="Анбор">${opt('', 'Анбор: ҳама', st.stock)}${opt('in', 'Дар анбор', st.stock)}${opt('low', 'Кам (камтар аз 5)', st.stock)}${opt('out', 'Тамомшуда', st.stock)}</select>
             <select class="tsel" data-f="products.sort" aria-label="Тартиб">${opt('new', 'Аввал навҳо', st.sort)}${opt('cheap', 'Арзонтар', st.sort)}${opt('expensive', 'Гаронтар', st.sort)}${opt('stock', 'Анбор: кам → зиёд', st.sort)}${opt('name', 'Аз рӯи ном', st.sort)}</select>
           </div>
@@ -393,6 +395,7 @@
       let list = products.filter((p) => (!q || (p.name + ' ' + p.brand).toLowerCase().includes(q))
         && (!st.brand || p.brand === st.brand)
         && (!st.cat || (st.cat === 'none' ? !p.category_id : String(p.category_id) === String(st.cat)))
+        && (!st.cond || (p.condition || 'new') === st.cond)
         && (!st.stock || (st.stock === 'out' ? p.stock <= 0 : st.stock === 'low' ? p.stock > 0 && p.stock < 5 : p.stock > 0)));
       const sorters = { cheap: (a, b) => a.price - b.price, expensive: (a, b) => b.price - a.price, stock: (a, b) => a.stock - b.stock, name: (a, b) => a.name.localeCompare(b.name), new: (a, b) => b.id - a.id };
       list = [...list].sort(sorters[st.sort] || sorters.new);
@@ -400,7 +403,7 @@
       $('#tbl-products').innerHTML = list.length ? `<div class="dt-wrap"><table class="dt">
         <thead><tr><th>Маҳсулот</th><th class="hide-sm">Категория</th><th>Нарх</th><th>Анбор</th><th></th></tr></thead>
         <tbody>${rows.map((p) => `<tr>
-          <td><div class="cell"><img class="pthumb" src="${phoneImg(p)}" alt="" loading="lazy"><div><b title="${esc(p.name)}">${esc(p.name)}</b><span class="sub">${esc([p.brand, p.ram, p.storage].filter(Boolean).join(' · '))}</span></div></div></td>
+          <td><div class="cell"><img class="pthumb" src="${phoneImg(p)}" alt="" loading="lazy"><div><b title="${esc(p.name)}">${p.condition === 'used' ? '<span class="used-tag">Б/У</span> ' : ''}${esc(p.name)}</b><span class="sub">${esc([p.brand, p.ram, p.storage].filter(Boolean).join(' · '))}</span></div></div></td>
           <td class="hide-sm">${p.category_name ? `<span class="tag">${icon(p.category_icon, 14)} ${esc(p.category_name)}</span>` : '<span class="sub">—</span>'}</td>
           <td class="num"><b>${money(p.price)}</b>${p.old_price > p.price ? `<span class="sub"><s>${money(p.old_price)}</s> · −${Math.round((1 - p.price / p.old_price) * 100)}%</span>` : ''}</td>
           <td>${stockBadge(p.stock)}</td>
@@ -474,7 +477,7 @@
       pform.reset();
       $('#mtitle').textContent = p.id ? 'Таҳрири маҳсулот' : 'Маҳсулоти нав';
       $('#catSelect').innerHTML = '<option value="">— Бе категория —</option>' + categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-      const defaults = { stock: 0, rating: 4.5, reviews: 0 };
+      const defaults = { stock: 0, rating: 4.5, reviews: 0, condition: 'new' };
       for (const el of pform.elements) if (el.name) el.value = p[el.name] ?? defaults[el.name] ?? '';
       imgPrev.src = phoneImg({ brand: p.brand || '', image: p.image });
       modal.classList.add('open');

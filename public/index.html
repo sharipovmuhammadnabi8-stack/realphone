@@ -7,8 +7,8 @@
   <title>RealPhone — Смартфонҳои аслӣ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="js/i18n.js?v=1796313407"></script>
-  <link rel="stylesheet" href="css/style.css?v=1796313407">
+  <script src="js/i18n.js?v=1796314034"></script>
+  <link rel="stylesheet" href="css/style.css?v=1796314034">
 </head>
 <body>
   <div id="header"></div>
@@ -41,7 +41,7 @@
   </main>
   <div id="footer"></div>
 
-  <script src="js/common.js?v=1796313407"></script>
+  <script src="js/common.js?v=1796314034"></script>
   <script>
     // Хизматҳо
     $('#services').innerHTML = [['truck', 'Расонидани ройгон', 'Дар ҳамон рӯз дар шаҳр'], ['headset', 'Дастгирии 24/7', 'Чати зинда ва телефон'],
@@ -91,12 +91,17 @@
       // all аллакай аз рӯи бренд мураттаб аст: Apple → Samsung → дигарон
       const sale = all.filter((p) => discount(p));
       renderSlider(sale.length ? [...sale].sort((a, b) => discount(b) - discount(a)) : all);
-      $('#flash').innerHTML = (sale.length ? sale : all).map((p) => productCard(p)).join('');
+      // Аз рӯи бренд бо сарлавҳа (Apple → Samsung → …), тадриҷан бор мешавад
+      const flash = sale.length ? sale : all;
+      const counts = flash.reduce((a, p) => (a[p.brand] = (a[p.brand] || 0) + 1, a), {});
+      lazyList($('#flash'), flash, (p, i) => (i === 0 || flash[i - 1].brand !== p.brand
+        ? `<div class="brand-head"><h3>${esc(p.brand)}</h3><span>${counts[p.brand]} модел</span></div>` : '') + productCard(p));
       $('#best').innerHTML = [...all].sort((a, b) => (b.reviews || 0) - (a.reviews || 0)).slice(0, 4).map((p) => productCard(p)).join('');
       renderArrival(all);
 
       $('#chips').innerHTML = `<a class="chip active" href="shop.html?sale=1">${icon('flame', 16)} Тахфифҳо</a>`
-        + cats.map((c) => `<a class="chip" href="shop.html?category=${c.id}">${esc(c.name)}</a>`).join('');
+        + cats.map((c) => `<a class="chip" href="shop.html?category=${c.id}">${esc(c.name)}</a>`).join('')
+        + `<a class="chip" href="shop.html?condition=used">${icon('refresh', 16)} Истифодашуда (Б/У)</a>`;
     }
     main().catch((e) => toast(e.message, true));
   </script>

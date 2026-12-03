@@ -106,7 +106,7 @@ body.adm { background: #f6f3f2; --side-w: 264px; }
 
 /* ---------- Toolbar ва филтрҳо ---------- */
 .tbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); }
-.tsearch { position: relative; flex: 1 1 240px; min-width: 200px; display: block; }
+.tsearch { position: relative; flex: 1 1 170px; min-width: 160px; display: block; }
 .tsearch .ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .tsearch input { width: 100%; height: 40px; padding: 0 14px 0 40px; border: 1px solid var(--border); border-radius: 10px; background: #fbf9f8; font: 14px var(--font); color: var(--text); transition: .15s; }
 .tsearch input:focus { outline: none; background: #fff; border-color: #e7b3b3; box-shadow: 0 0 0 3px var(--primary-soft); }
@@ -140,6 +140,7 @@ body.adm { background: #f6f3f2; --side-w: 264px; }
 .uav { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex-shrink: 0; color: #fff; }
 .tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #f6f2f1; color: var(--text-2); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
 .tag .ico { color: var(--primary); }
+.used-tag { display: inline-block; padding: 1px 7px; margin-right: 2px; border-radius: 6px; background: #e8effd; color: #2557d6; font-size: 11px; font-weight: 700; vertical-align: 1px; }
 .stk { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .stk::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .stk.ok { background: #e6f6ec; color: #12a150; }

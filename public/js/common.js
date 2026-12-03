@@ -84,7 +84,7 @@ const heartIcon = (on, size = 18) => on
 
 // ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
-if (STATIC) document.write('<script src="js/static-api.js?v=1796313593"><\/script>');
+if (STATIC) document.write('<script src="js/static-api.js?v=1796313910"><\/script>');
 
 // ---------- Ёрирасонҳо ----------
 async function api(url, opts = {}) {
@@ -206,8 +206,9 @@ function discount(p) { return p.old_price && p.old_price > p.price ? Math.round(
 function productCard(p, opts = {}) {
   PRODUCTS[p.id] = p;
   const sale = discount(p);
-  const tag = opts.tag || (sale ? `−${sale}%` : '');
-  const tagCls = opts.tagCls || '';
+  const used = p.condition === 'used';
+  const tag = sale ? `−${sale}%` : used ? 'Б/У' : opts.tag || '';
+  const tagCls = sale ? '' : used ? 'used' : opts.tagCls || '';
   return `
     <article class="pcard">
       <a class="pcard-img" href="product.html?id=${p.id}" aria-label="${esc(p.name)}">
@@ -229,6 +230,38 @@ function productCard(p, opts = {}) {
           ${icon('cart', 17)} ${p.stock > 0 ? 'Ба сабад' : 'Тамом шуд'}</button>
       </div>
     </article>`;
+}
+
+// Боргирии тадриҷӣ: аввал `first` маҳсулот; ҳангоми расидан ба поён — пас аз `delay` мс боз `step` то
+function lazyList(container, items, renderItem, { first = 12, step = 12, delay = 2000 } = {}) {
+  if (container._lazy) { container._lazy.io.disconnect(); clearTimeout(container._lazy.timer); container._lazy.loader.remove(); }
+  container.innerHTML = '';
+  let shown = 0;
+  const more = (n) => {
+    container.insertAdjacentHTML('beforeend', items.slice(shown, shown + n).map((it, k) => renderItem(it, shown + k)).join(''));
+    shown = Math.min(shown + n, items.length);
+  };
+  more(first);
+  const loader = document.createElement('div');
+  loader.className = 'lazy-loader';
+  loader.innerHTML = '<span class="spinner"></span><span>Боргирӣ...</span>';
+  const state = { loader, timer: 0, io: null };
+  container._lazy = state;
+  if (shown >= items.length) { state.io = { disconnect() {} }; return; }
+  container.after(loader);
+  let busy = false;
+  const near = () => loader.getBoundingClientRect().top < innerHeight + 120;
+  const load = () => {
+    if (busy || shown >= items.length) return;
+    busy = true;
+    state.timer = setTimeout(() => {
+      more(step); busy = false;
+      if (shown >= items.length) { state.io.disconnect(); loader.remove(); }
+      else if (near()) load();
+    }, delay);
+  };
+  state.io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) load(); }, { rootMargin: '0px 0px 120px 0px' });
+  state.io.observe(loader);
 }
 
 // Тугмаҳои корт дар ҳар саҳифа кор мекунанд

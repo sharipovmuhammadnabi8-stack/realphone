@@ -613,6 +613,18 @@
                 "brand"
               ]
             }
+          },
+          {
+            "name": "condition",
+            "in": "query",
+            "description": "new — нав, used — истифодашуда (Б/У)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "used"
+              ]
+            }
           }
         ],
         "responses": {
@@ -1787,6 +1799,54 @@
           },
           "400": {
             "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/catalog": {
+      "get": {
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Шумораи телефонҳои нав ва Б/У ва категорияҳо (танҳо навҳо)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "new": {
+                      "type": "integer"
+                    },
+                    "used": {
+                      "type": "integer"
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

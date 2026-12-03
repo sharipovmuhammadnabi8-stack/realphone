@@ -114,6 +114,18 @@
     'Филтр ё калимаи ҷустуҷӯро иваз кунед.': ['Измените фильтр или поисковый запрос.', 'Try changing the filter or search term.', 'Filtr yoki qidiruv soʻzini oʻzgartiring.'],
     '{n} модел': ['Моделей: {n}', '{n} models', '{n} ta model'],
     'Ҳама': ['Все', 'All', 'Barchasi'],
+    'Категорияҳо': ['Категории', 'Categories', 'Kategoriyalar'],
+    'Категория': ['Категория', 'Category', 'Kategoriya'],
+    'Телефонҳои нав': ['Новые телефоны', 'New phones', 'Yangi telefonlar'],
+    'Истифодашуда (Б/У)': ['Б/у телефоны', 'Used phones', 'Ishlatilgan telefonlar'],
+    'Истифодашуда': ['Б/у', 'Pre-owned', 'Ishlatilgan'],
+    'Телефонҳои Б/У': ['Б/у телефоны', 'Used phones', 'Ishlatilgan telefonlar'],
+    'Б/У': ['Б/У', 'USED', 'B/U'],
+    'Ҳар телефони Б/У санҷида шудааст': ['Каждый б/у телефон проверен', 'Every used phone is inspected', 'Har bir ishlatilgan telefon tekshirilgan'],
+    'Батарея, экран, камера ва ҳамаи функсияҳо пеш аз фурӯш тафтиш карда мешаванд.': ['Аккумулятор, экран, камера и все функции проверяются перед продажей.', 'The battery, display, camera and all functions are checked before sale.', 'Batareya, ekran, kamera va barcha funksiyalar sotuvdan oldin tekshiriladi.'],
+    'Боргирӣ...': ['Загрузка...', 'Loading...', 'Yuklanmoqda...'],
+    'Истифодашуда, ҳолати аъло. Саломатии батарея: {n}%. Ҳамаи функсияҳо санҷида шудаанд.': ['Б/у, отличное состояние. Здоровье батареи: {n}%. Все функции проверены.', 'Pre-owned, excellent condition. Battery health: {n}%. All functions tested.', 'Ishlatilgan, aʼlo holatda. Batareya holati: {n}%. Barcha funksiyalar tekshirilgan.'],
+    'Истифодашуда, ҳолати хуб. Саломатии батарея: {n}%. Ҳамаи функсияҳо санҷида шудаанд.': ['Б/у, хорошее состояние. Здоровье батареи: {n}%. Все функции проверены.', 'Pre-owned, good condition. Battery health: {n}%. All functions tested.', 'Ishlatilgan, yaxshi holatda. Batareya holati: {n}%. Barcha funksiyalar tekshirilgan.'],
 
     // ---------- Саҳифаи телефон ----------
     'Телефон': ['Телефон', 'Phone', 'Telefon'],
