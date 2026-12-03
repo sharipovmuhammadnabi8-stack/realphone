@@ -609,7 +609,8 @@
                 "popular",
                 "cheap",
                 "expensive",
-                "name"
+                "name",
+                "brand"
               ]
             }
           }

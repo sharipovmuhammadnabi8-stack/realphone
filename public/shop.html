@@ -7,7 +7,7 @@
   <title>Каталог — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796312336">
+  <link rel="stylesheet" href="css/style.css?v=1796312650">
 </head>
 <body>
   <div id="header"></div>
@@ -17,6 +17,7 @@
     <div class="explore-bar">
       <label class="search" id="sbox"><input id="q" type="search" placeholder="Ҷустуҷӯи телефон, бренд..." aria-label="Ҷустуҷӯ"></label>
       <select id="sort" aria-label="Мураттабсозӣ">
+        <option value="brand">Аз рӯи бренд</option>
         <option value="new">Аввал навҳо</option>
         <option value="popular">Маъмултарин</option>
         <option value="cheap">Аввал арзонҳо</option>
@@ -29,7 +30,6 @@
 
     <div class="explore-top"><span class="title-bar">Каталог</span><small id="count"></small></div>
     <div class="products" id="grid"></div>
-    <div class="center mt-24"><button class="btn btn-outline" id="more" hidden>Боз нишон деҳ</button></div>
 
     <div class="promise">
       <span class="ico-box" id="promiseIco"></span>
@@ -38,10 +38,9 @@
   </main>
   <div id="footer"></div>
 
-  <script src="js/common.js?v=1796312336"></script>
+  <script src="js/common.js?v=1796312650"></script>
   <script>
-    const PAGE = 8;
-    let shown = PAGE, list = [];
+    let list = [];
     let category = qs('category') || '';
     const saleOnly = qs('sale') === '1';
     $('#q').value = qs('q') || '';
@@ -50,18 +49,25 @@
     $('#promiseIco').innerHTML = icon('shield', 22);
 
     function renderGrid() {
-      $('#count').textContent = `${Math.min(shown, list.length)} аз ${list.length} нишон дода шуд`;
-      $('#grid').innerHTML = list.length ? list.slice(0, shown).map((p, i) =>
-        productCard(p, discount(p) ? {} : i === 0 && $('#sort').value === 'new' ? { tag: 'НАВ', tagCls: 'new' } : (p.reviews > 100 ? { tag: 'ТОП', tagCls: 'top' } : {}))).join('')
-        : `<div class="card" style="grid-column:1/-1">${emptyState('search', 'Ҳеҷ чиз ёфт нашуд', 'Филтр ё калимаи ҷустуҷӯро иваз кунед.')}</div>`;
-      $('#more').hidden = shown >= list.length;
+      $('#count').textContent = `${list.length} маҳсулот`;
+      if (!list.length) {
+        $('#grid').innerHTML = `<div class="card" style="grid-column:1/-1">${emptyState('search', 'Ҳеҷ чиз ёфт нашуд', 'Филтр ё калимаи ҷустуҷӯро иваз кунед.')}</div>`;
+        return;
+      }
+      const sort = $('#sort').value;
+      const counts = list.reduce((a, p) => (a[p.brand] = (a[p.brand] || 0) + 1, a), {});
+      const grouped = sort === 'brand' && Object.keys(counts).length > 1;
+      $('#grid').innerHTML = list.map((p, i) => {
+        const head = grouped && (i === 0 || list[i - 1].brand !== p.brand)
+          ? `<div class="brand-head"><h3>${esc(p.brand)}</h3><span>${counts[p.brand]} модел</span></div>` : '';
+        return head + productCard(p, discount(p) ? {} : i === 0 && sort === 'new' ? { tag: 'НАВ', tagCls: 'new' } : (p.reviews > 100 ? { tag: 'ТОП', tagCls: 'top' } : {}));
+      }).join('');
     }
 
     async function load() {
       const params = new URLSearchParams({ q: $('#q').value, brand: $('#brand').value, category, sort: $('#sort').value });
       list = await api('/api/products?' + params);
       if (saleOnly) list = list.filter((p) => discount(p));
-      shown = PAGE;
       renderGrid();
     }
 
@@ -83,7 +89,6 @@
     let t; $('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(load, 250); });
     $('#sort').onchange = load;
     $('#brand').onchange = load;
-    $('#more').onclick = () => { shown += PAGE; renderGrid(); };
 
     renderLayout(); loadFilters(); load().catch((e) => toast(e.message, true));
   </script>

@@ -209,6 +209,12 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .products.row { grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); grid-template-columns: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
 .products.row::-webkit-scrollbar { display: none; }
 .products.row > * { scroll-snap-align: start; }
+.brand-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.brand-head:first-child { margin-top: 0; }
+.brand-head::before { content: ""; width: 6px; height: 24px; border-radius: 3px; background: var(--red); }
+.brand-head h3 { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.brand-head span { padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.brand-head::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .pcard { position: relative; display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); transition: box-shadow .2s, transform .2s; }
 .pcard:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
 .pcard-img { position: relative; aspect-ratio: 1 / .9; background: var(--surface-2); display: grid; place-items: center; overflow: hidden; }
@@ -704,7 +710,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
   .grid-2.keep { grid-template-columns: 1fr 1fr; }
   .cat-form { grid-template-columns: 1fr; }
   .modal-box { padding: 20px; }
-  .explore-bar select { flex: 1; min-width: 0; }
+  .explore-bar { gap: 10px; }
+  .explore-bar .search { flex: 1 1 100%; }
+  .explore-bar select { flex: 1 1 0; min-width: 0; height: 44px; font-size: 14px; }
 }
 
 @media (max-width: 560px) {

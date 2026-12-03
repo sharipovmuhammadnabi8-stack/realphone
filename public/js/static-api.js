@@ -77,6 +77,9 @@ const StaticAPI = (() => {
     o.status = 'cancelled';
   }
 
+  const BRAND_ORDER = ['Apple', 'Samsung', 'Xiaomi', 'Google', 'Honor', 'Huawei', 'OnePlus', 'Oppo', 'Vivo', 'Realme', 'Motorola', 'Nothing', 'Tecno', 'Infinix'];
+  const brandRank = (b) => { const i = BRAND_ORDER.indexOf(b); return i < 0 ? 99 : i; };
+
   function productFrom(body, base = {}) {
     if (!body.name || !body.brand || !body.price) fail('Ном, бренд ва нарх лозиманд');
     return {
@@ -127,7 +130,8 @@ const StaticAPI = (() => {
         (!q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)) &&
         (!brand || p.brand === brand) && (!cat || p.category_id === Number(cat)));
       const sorts = { cheap: (a, b) => a.price - b.price, expensive: (a, b) => b.price - a.price,
-        name: (a, b) => a.name.localeCompare(b.name), new: (a, b) => b.id - a.id, popular: (a, b) => b.reviews - a.reviews };
+        name: (a, b) => a.name.localeCompare(b.name), new: (a, b) => b.id - a.id, popular: (a, b) => b.reviews - a.reviews,
+        brand: (a, b) => brandRank(a.brand) - brandRank(b.brand) || a.brand.localeCompare(b.brand) || b.price - a.price || b.id - a.id };
       list.sort(sorts[query.get('sort')] || sorts.new);
       return list.map((p) => withCat(d, p));
     }
@@ -235,7 +239,12 @@ const StaticAPI = (() => {
       if ((m = path.match(/^\/api\/admin\/products\/(\d+)$/))) {
         const i = d.products.findIndex((p) => p.id === Number(m[1]));
         if (i < 0) fail('Маҳсулот ёфт нашуд');
-        if (method === 'PUT') { d.products[i] = productFrom(body, d.products[i]); save(d); return withCat(d, d.products[i]); }
+        if (method === 'PUT') {
+          const cur = d.products[i], p = productFrom(body, cur);
+          // Нарх кам шуд → нархи пешина хат мехӯрад; зиёд шуд → тахфиф нест
+          if (p.price < cur.price) p.old_price = cur.price; else if (p.price > cur.price) p.old_price = null;
+          d.products[i] = p; save(d); return withCat(d, p);
+        }
         if (method === 'DELETE') { d.products.splice(i, 1); save(d); return { ok: true }; }
       }
       if (method === 'POST' && path === '/api/admin/categories') {

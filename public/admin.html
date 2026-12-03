@@ -8,8 +8,8 @@
   <title>Панели идора — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796312336">
-  <link rel="stylesheet" href="css/admin.css?v=1796312336">
+  <link rel="stylesheet" href="css/style.css?v=1796312650">
+  <link rel="stylesheet" href="css/admin.css?v=1796312650">
 </head>
 <body class="adm">
   <aside class="adm-side" id="side" aria-label="Менюи админ"></aside>
@@ -41,7 +41,7 @@
       <div class="field"><label>Категория</label><select name="category_id" id="catSelect"></select></div>
       <div class="grid-3">
         <div class="field"><label>Нарх (смн) *</label><input name="price" type="number" min="0" step="1" required></div>
-        <div class="field"><label>Нархи кӯҳна</label><input name="old_price" type="number" min="0" step="1"></div>
+        <div class="field"><label>Нархи кӯҳна <small>худкор</small></label><input name="old_price" type="number" min="0" step="1" title="Агар нархро кам кунед, нархи пешина худкор хат мехӯрад; агар зиёд кунед — тоза мешавад"></div>
         <div class="field"><label>Дар анбор</label><input name="stock" type="number" min="0" value="0"></div>
       </div>
       <div class="grid-2">
@@ -94,7 +94,7 @@
     </div>
   </div>
 
-  <script src="js/common.js?v=1796312336"></script>
+  <script src="js/common.js?v=1796312650"></script>
   <script>
     const panel = $('#panel');
     const modal = $('#modal');

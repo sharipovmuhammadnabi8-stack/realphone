@@ -101,9 +101,13 @@ app.post('/api/auth/logout', (req, res) => { res.clearCookie('token', { httpOnly
 app.get('/api/auth/me', auth, (req, res) => res.json({ user: publicUser(req.user) }));
 
 // ---------- Маҳсулот (оммавӣ) ----------
+// Тартиби брендҳо: аввал Apple, баъд Samsung ва дигарон; дар дохили бренд — аввал гаронҳо
+const BRAND_ORDER = ['Apple', 'Samsung', 'Xiaomi', 'Google', 'Honor', 'Huawei', 'OnePlus', 'Oppo', 'Vivo', 'Realme', 'Motorola', 'Nothing', 'Tecno', 'Infinix'];
+const BRAND_SQL = `CASE p.brand ${BRAND_ORDER.map((b, i) => `WHEN '${b}' THEN ${i}`).join(' ')} ELSE 99 END, p.brand, p.price DESC, p.id DESC`;
+
 app.get('/api/products', wrap(async (req, res) => {
   const { q = '', brand = '', category = '', sort = 'new' } = req.query;
-  const order = { new: 'p.id DESC', popular: 'p.reviews DESC', cheap: 'p.price ASC', expensive: 'p.price DESC', name: 'p.name ASC' }[sort] || 'p.id DESC';
+  const order = { new: 'p.id DESC', popular: 'p.reviews DESC', cheap: 'p.price ASC', expensive: 'p.price DESC', name: 'p.name ASC', brand: BRAND_SQL }[sort] || 'p.id DESC';
   const where = [];
   const params = [];
   if (q) { where.push('(p.name LIKE ? OR p.brand LIKE ?)'); params.push(`%${q}%`, `%${q}%`); }
@@ -276,7 +280,14 @@ app.put('/api/admin/products/:id', auth, admin, wrap(async (req, res) => {
   if (!req.body.name || !req.body.brand || !req.body.price)
     return res.status(400).json({ error: 'Ном, бренд ва нарх лозиманд' });
   const id = Number(req.params.id) || 0;
-  await db.run(`UPDATE products SET ${productFields.map((f) => f + '=?').join(',')} WHERE id=?`, ...productValues(req.body), id);
+  const cur = await db.get('SELECT price, old_price FROM products WHERE id=?', id);
+  if (!cur) return res.status(404).json({ error: 'Маҳсулот ёфт нашуд' });
+  const vals = productValues(req.body);
+  // Нарх кам шуд → нархи пешина хат мехӯрад; зиёд шуд → тахфиф нест
+  const iP = productFields.indexOf('price'), iO = productFields.indexOf('old_price');
+  if (vals[iP] < cur.price) vals[iO] = cur.price;
+  else if (vals[iP] > cur.price) vals[iO] = null;
+  await db.run(`UPDATE products SET ${productFields.map((f) => f + '=?').join(',')} WHERE id=?`, ...vals, id);
   res.json(await db.get('SELECT * FROM products WHERE id=?', id));
 }));
 
