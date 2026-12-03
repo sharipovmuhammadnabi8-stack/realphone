@@ -7,14 +7,13 @@
   <title>RealPhone — Смартфонҳои аслӣ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796232201">
+  <link rel="stylesheet" href="css/style.css?v=1796310917">
 </head>
 <body>
   <div id="header"></div>
   <main class="container">
 
     <section class="hero">
-      <nav class="hero-cats" id="heroCats" aria-label="Категорияҳо"></nav>
       <div class="slider" id="slider"><div class="dots" id="dots"></div></div>
     </section>
 
@@ -53,7 +52,7 @@
   </main>
   <div id="footer"></div>
 
-  <script src="js/common.js?v=1796232201"></script>
+  <script src="js/common.js?v=1796310917"></script>
   <script>
     // Тирчаҳо ва хизматҳо
     document.querySelectorAll('[data-scroll]').forEach((b) => {
@@ -114,8 +113,6 @@
       $('#best').innerHTML = [...all].sort((a, b) => (b.reviews || 0) - (a.reviews || 0)).slice(0, 4).map((p) => productCard(p)).join('');
       renderArrival(all);
 
-      $('#heroCats').innerHTML = '<div class="hero-cats-title">Категорияҳо</div>'
-        + cats.map((c) => `<a href="shop.html?category=${c.id}"><span class="ci">${icon(c.icon, 18)}</span><span>${esc(c.name)}<small>${c.count} модел</small></span>${icon('chevronRight', 16)}</a>`).join('');
       $('#chips').innerHTML = `<a class="chip active" href="shop.html?sale=1">${icon('flame', 16)} Тахфифҳо</a>`
         + cats.map((c) => `<a class="chip" href="shop.html?category=${c.id}">${esc(c.name)}</a>`).join('');
       $('#cats').innerHTML = cats.map((c, i) => `<a class="cat ${i === 0 ? 'active' : ''}" href="shop.html?category=${c.id}">${icon(c.icon, 34)}<span>${esc(c.name)}</span><small>${c.count} модел</small></a>`).join('');
