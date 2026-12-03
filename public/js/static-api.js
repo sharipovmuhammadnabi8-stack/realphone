@@ -360,8 +360,9 @@ const StaticAPI = (() => {
   // Эълони хурд дар боло: ин версияи демо аст
   document.addEventListener('DOMContentLoaded', () => {
     const bar = document.createElement('div');
-    bar.style.cssText = 'background:#2b2b2b;color:#f3f3f3;font:500 13px/1.4 Inter,Segoe UI,sans-serif;text-align:center;padding:8px 16px';
-    bar.textContent = 'Версияи демо — фармоишҳо ва ҳисобҳо танҳо дар браузери шумо нигоҳ дошта мешаванд.';
+    // Огоҳии равшан: фармоиш аз ин ҷо ба панели админи мағоза намерасад
+    bar.style.cssText = 'background:#fff4e5;color:#8a4b00;border-bottom:1px solid #f5d9b0;font:600 13px/1.4 Inter,Segoe UI,sans-serif;text-align:center;padding:8px 16px';
+    bar.textContent = 'Версияи демо — фармоишҳо ба мағоза намераванд, танҳо дар ҳамин браузер нигоҳ дошта мешаванд';
     document.body.prepend(bar);
   });
 

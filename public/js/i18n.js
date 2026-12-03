@@ -38,6 +38,8 @@
     'Душанбе, хиёбони Рӯдакӣ 1': ['Душанбе, проспект Рудаки 1', '1 Rudaki Ave, Dushanbe', 'Dushanbe, Rudakiy shoh koʻchasi 1'],
     'Пайвандҳо': ['Ссылки', 'Links', 'Havolalar'],
     'Ҳисоби ман': ['Мой аккаунт', 'My account', 'Mening hisobim'],
+    'Версияи демо': ['Демо-версия', 'Demo version', 'Demo versiya'],
+    'фармоишҳо ба мағоза намераванд, танҳо дар ҳамин браузер нигоҳ дошта мешаванд': ['заказы не поступают в магазин, они хранятся только в этом браузере', 'orders are not sent to the store, they are kept only in this browser', 'buyurtmalar doʻkonga bormaydi, faqat shu brauzerda saqlanadi'],
     'Харид': ['Покупки', 'Shop', 'Xarid'],
     '© {n} RealPhone. Ҳамаи ҳуқуқҳо ҳифз шудаанд.': ['© {n} RealPhone. Все права защищены.', '© {n} RealPhone. All rights reserved.', '© {n} RealPhone. Barcha huquqlar himoyalangan.'],
     'Ташаккур! Шумо обуна шудед': ['Спасибо! Вы подписались', 'Thank you! You are subscribed', 'Rahmat! Siz obuna boʻldingiz'],
