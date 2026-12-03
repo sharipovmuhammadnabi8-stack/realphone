@@ -7,7 +7,7 @@
   <title>RealPhone — Смартфонҳои аслӣ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796310917">
+  <link rel="stylesheet" href="css/style.css?v=1796311153">
 </head>
 <body>
   <div id="header"></div>
@@ -29,14 +29,6 @@
     </section>
 
     <section class="section">
-      <span class="eyebrow">Категорияҳо</span>
-      <div class="section-head"><h2>Аз рӯи категория</h2>
-        <div class="arrows"><button data-scroll="cats" data-dir="-1" aria-label="Пеш"></button><button data-scroll="cats" data-dir="1" aria-label="Баъд"></button></div>
-      </div>
-      <div class="cats" id="cats"></div>
-    </section>
-
-    <section class="section">
       <span class="eyebrow">Ин моҳ</span>
       <div class="section-head"><h2>Маҳсулоти серхарид</h2></div>
       <div class="products" id="best"></div>
@@ -52,7 +44,7 @@
   </main>
   <div id="footer"></div>
 
-  <script src="js/common.js?v=1796310917"></script>
+  <script src="js/common.js?v=1796311153"></script>
   <script>
     // Тирчаҳо ва хизматҳо
     document.querySelectorAll('[data-scroll]').forEach((b) => {
@@ -115,7 +107,6 @@
 
       $('#chips').innerHTML = `<a class="chip active" href="shop.html?sale=1">${icon('flame', 16)} Тахфифҳо</a>`
         + cats.map((c) => `<a class="chip" href="shop.html?category=${c.id}">${esc(c.name)}</a>`).join('');
-      $('#cats').innerHTML = cats.map((c, i) => `<a class="cat ${i === 0 ? 'active' : ''}" href="shop.html?category=${c.id}">${icon(c.icon, 34)}<span>${esc(c.name)}</span><small>${c.count} модел</small></a>`).join('');
     }
     main().catch((e) => toast(e.message, true));
   </script>
