@@ -4,20 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#fbf7f6">
+  <meta name="theme-color" content="#161414">
   <title>Панели идора — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796311153">
+  <link rel="stylesheet" href="css/style.css?v=1796312336">
+  <link rel="stylesheet" href="css/admin.css?v=1796312336">
 </head>
-<body>
-  <div id="header"></div>
-  <main class="container">
-    <div class="dash">
-      <aside class="card side" id="side"></aside>
-      <section id="panel"></section>
-    </div>
-  </main>
+<body class="adm">
+  <aside class="adm-side" id="side" aria-label="Менюи админ"></aside>
+  <div class="adm-overlay" id="overlay"></div>
+
+  <div class="adm-main">
+    <header class="adm-top">
+      <button class="ib burger" id="burger" aria-label="Кушодани меню"></button>
+      <div class="adm-title"><h1 id="pageTitle">Панели идора</h1><p id="pageSub"></p></div>
+      <div class="adm-top-actions">
+        <span class="adm-date" id="today"></span>
+        <a class="btn btn-outline btn-sm" href="index.html" target="_blank" rel="noopener" id="siteBtn"></a>
+        <button class="btn btn-sm" id="topAdd" hidden></button>
+      </div>
+    </header>
+    <main class="adm-content" id="panel"><div class="adm-loading"><div></div><div></div></div></main>
+  </div>
 
   <!-- Модали маҳсулот -->
   <div class="modal" id="modal">
@@ -28,7 +37,7 @@
         <div class="field"><label>Ном *</label><input name="name" required></div>
         <div class="field"><label>Бренд *</label><input name="brand" required list="brandList"></div>
       </div>
-      <datalist id="brandList"><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>Google</option><option>Honor</option></datalist>
+      <datalist id="brandList"></datalist>
       <div class="field"><label>Категория</label><select name="category_id" id="catSelect"></select></div>
       <div class="grid-3">
         <div class="field"><label>Нарх (смн) *</label><input name="price" type="number" min="0" step="1" required></div>
@@ -65,7 +74,7 @@
 
   <!-- Модали таҳрири фармоиш / корбар -->
   <div class="modal" id="emodal">
-    <form class="card modal-box" id="eform" style="max-width:560px">
+    <form class="card modal-box" id="eform" style="max-width:580px">
       <div class="modal-head"><h3 id="etitle"></h3><button type="button" class="icon-btn" data-eclose aria-label="Пӯшидан"></button></div>
       <div id="ebody"></div>
       <div class="modal-foot">
@@ -75,114 +84,240 @@
     </form>
   </div>
 
-  <script src="js/common.js?v=1796311153"></script>
+  <!-- Тасдиқ -->
+  <div class="modal" id="cmodal">
+    <div class="card modal-box confirm-box" role="alertdialog" aria-modal="true">
+      <div class="ring" id="cIco"></div>
+      <h3 id="cTitle"></h3>
+      <p id="cText"></p>
+      <div class="btns"><button type="button" class="btn btn-ghost" id="cNo">Бекор</button><button type="button" class="btn btn-danger" id="cYes"></button></div>
+    </div>
+  </div>
+
+  <script src="js/common.js?v=1796312336"></script>
   <script>
     const panel = $('#panel');
     const modal = $('#modal');
     const pform = $('#pform');
-    let tab = location.hash.slice(1) || 'dashboard';
-    let products = [], categories = [], orders = [], users = [], unread = 0;
 
-    $('#mx').innerHTML = icon('x', 18);
-    $('#uploadLbl').insertAdjacentHTML('afterbegin', icon('image', 16) + ' Боргузории расм');
+    const TABS = {
+      dashboard: ['chart', 'Шарҳи умумӣ', 'Ҳолати мағоза дар як нигоҳ'],
+      products: ['phone', 'Маҳсулот', 'Каталоги телефонҳо, нархҳо ва анбор'],
+      categories: ['folder', 'Категорияҳо', 'Гурӯҳбандии каталог'],
+      orders: ['package', 'Фармоишҳо', 'Идораи фармоишҳои муштариён'],
+      users: ['users', 'Корбарон', 'Ҳисобҳои сабтшуда ва нақшҳо'],
+      messages: ['message', 'Паёмҳо', 'Паёмҳо аз саҳифаи «Тамос»'],
+    };
+    let tab = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard';
+    let products = [], categories = [], orders = [], users = [], messages = [];
+    const badges = { orders: 0, messages: 0 };
 
-    function renderSide() {
-      const items = [['dashboard', 'chart', 'Шарҳи умумӣ'], ['products', 'phone', 'Маҳсулот'], ['categories', 'folder', 'Категорияҳо'],
-        ['orders', 'package', 'Фармоишҳо'], ['messages', 'message', 'Паёмҳо', unread], ['users', 'users', 'Корбарон']];
-      $('#side').innerHTML = `
-        <div class="who"><span class="avatar">${icon('shield', 18)}</span><div><b>${esc(ME.name)}</b><small>Администратор</small></div></div>
-        ${items.map(([k, i, l, n]) => `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${icon(i, 19)} ${l}${n ? `<span class="count">${n}</span>` : ''}</button>`).join('')}
-        <div class="side-sep"></div>
-        <button data-href="api-docs.html">${icon('code', 19)} API (Swagger)</button>
-        <button class="danger" data-logout>${icon('logout', 19)} Баромадан</button>`;
+    // Ҳолати филтрҳо барои ҳар бахш
+    const DEFAULTS = {
+      products: { q: '', brand: '', cat: '', stock: '', sort: 'new', page: 1 },
+      orders: { q: '', status: 'all', page: 1 },
+      users: { q: '', role: '', page: 1 },
+      messages: { q: '', filter: 'all' },
+    };
+    const S = JSON.parse(JSON.stringify(DEFAULTS));
+    const PER = 20;
+
+    // ---------- Ёрирасонҳо ----------
+    const AV_COLORS = ['#e07575', '#2557d6', '#12a150', '#6b3fd4', '#c47a06', '#0e8f8f', '#d14d8b'];
+    const avColor = (s) => AV_COLORS[[...String(s || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % AV_COLORS.length];
+    const acts = (edit, del) => `<div class="acts">
+      ${edit ? `<button class="ib" ${edit} title="Таҳрир" aria-label="Таҳрир">${icon('edit', 16)}</button>` : ''}
+      ${del ? `<button class="ib del" ${del} title="Нест кардан" aria-label="Нест кардан">${icon('trash', 16)}</button>` : ''}</div>`;
+    const stockBadge = (n) => n <= 0 ? '<span class="stk out">Тамом шуд</span>'
+      : n < 5 ? `<span class="stk low">${n} адад</span>` : `<span class="stk ok">${n} адад</span>`;
+    const emptyBox = (ico, title, text, action = '') =>
+      `<div class="adm-empty"><div class="ring">${icon(ico, 34)}</div><h3>${title}</h3><p>${text}</p>${action}</div>`;
+    const compact = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + 'M' : n >= 1e3 ? (Math.round(n / 100) / 10) + 'k' : String(Math.round(n));
+    const shortDate = (s) => new Date(String(s).replace(' ', 'T') + 'Z').toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const shortTime = (s) => new Date(String(s).replace(' ', 'T') + 'Z').toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const statusSelect = (o) => o.status === 'cancelled' ? statusBadge(o.status) :
+      `<select class="st-select ${o.status}" data-status="${o.id}" aria-label="Ҳолати фармоиш">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+
+    function paginate(list, st) {
+      const pages = Math.max(1, Math.ceil(list.length / PER));
+      st.page = Math.min(Math.max(1, st.page), pages);
+      return { rows: list.slice((st.page - 1) * PER, st.page * PER), pages };
+    }
+    function pager(key, st, total, pages) {
+      const from = total ? (st.page - 1) * PER + 1 : 0, to = Math.min(st.page * PER, total);
+      const nums = [];
+      for (let p = 1; p <= pages; p++) {
+        if (p === 1 || p === pages || Math.abs(p - st.page) <= 1) nums.push(p);
+        else if (nums[nums.length - 1] !== '…') nums.push('…');
+      }
+      return `<div class="pager"><span>${from}–${to} аз ${total}</span>${pages > 1 ? `<div class="pages">
+        <button data-page="${key}" data-to="${st.page - 1}" ${st.page <= 1 ? 'disabled' : ''} aria-label="Пеш">${icon('chevronLeft', 16)}</button>
+        ${nums.map((p) => p === '…' ? '<span>…</span>' : `<button data-page="${key}" data-to="${p}" class="${p === st.page ? 'on' : ''}">${p}</button>`).join('')}
+        <button data-page="${key}" data-to="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''} aria-label="Баъд">${icon('chevronRight', 16)}</button></div>` : ''}</div>`;
     }
 
-    const statusSelect = (o) => o.status === 'cancelled' ? statusBadge(o.status) :
-      `<select data-status="${o.id}" aria-label="Ҳолат">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
-    const actionBtns = (editAttr, delAttr) => `<div class="actions">
-      <button class="icon-btn square" ${editAttr} title="Таҳрир">${icon('edit', 16)}</button>
-      <button class="icon-btn square danger" ${delAttr} title="Нест кардан">${icon('trash', 16)}</button></div>`;
+    // Тасдиқи амали хатарнок
+    let confirmResolve = null;
+    function ask(title, text, yes = 'Нест кардан') {
+      $('#cIco').innerHTML = icon('trash', 26);
+      $('#cTitle').textContent = title; $('#cText').textContent = text; $('#cYes').textContent = yes;
+      $('#cmodal').classList.add('open'); $('#cNo').focus();
+      return new Promise((res) => { confirmResolve = res; });
+    }
+    const closeAsk = (v) => { $('#cmodal').classList.remove('open'); if (confirmResolve) { confirmResolve(v); confirmResolve = null; } };
+    $('#cYes').onclick = () => closeAsk(true);
+    $('#cNo').onclick = () => closeAsk(false);
+    $('#cmodal').addEventListener('click', (e) => { if (e.target.id === 'cmodal') closeAsk(false); });
 
+    // ---------- Сайдбар ва сарлавҳа ----------
+    function renderSide() {
+      const item = (k, cnt) => `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${icon(TABS[k][0], 19)}<span>${TABS[k][1]}</span>${cnt ? `<span class="cnt">${cnt}</span>` : ''}</button>`;
+      $('#side').innerHTML = `
+        <div class="adm-brand"><span class="mark">${icon('phone', 18)}</span><span>Real<b>Phone</b></span><small>Admin</small></div>
+        <nav class="adm-nav">
+          <h6>Асосӣ</h6>${item('dashboard')}
+          <h6>Мағоза</h6>${item('products')}${item('categories')}${item('orders', badges.orders)}
+          <h6>Муштариён</h6>${item('users')}${item('messages', badges.messages)}
+          <h6>Система</h6>
+          <a href="api-docs.html" target="_blank" rel="noopener">${icon('code', 19)}<span>API (Swagger)</span>${icon('external', 14, 'ext')}</a>
+          <a href="index.html" target="_blank" rel="noopener">${icon('home', 19)}<span>Ба сайт</span>${icon('external', 14, 'ext')}</a>
+        </nav>
+        <div class="adm-me"><span class="av">${initial(ME.name)}</span><div><b>${esc(ME.name)}</b><small>${esc(ME.email)}</small></div>
+          <button data-logout title="Баромадан" aria-label="Баромадан">${icon('logout', 18)}</button></div>`;
+    }
+    function setHead() {
+      const [, title, sub] = TABS[tab];
+      $('#pageTitle').textContent = title; $('#pageSub').textContent = sub;
+      document.title = title + ' — Панели идора';
+      const add = { products: 'Маҳсулоти нав', users: 'Корбари нав' }[tab];
+      $('#topAdd').hidden = !add;
+      if (add) $('#topAdd').innerHTML = `${icon('plus', 16)}<span class="lbl">${add}</span>`;
+    }
+    async function refreshBadges() {
+      const s = await api('/api/admin/stats');
+      badges.orders = s.newOrders || 0; badges.messages = s.unreadMessages || 0;
+      renderSide();
+      return s;
+    }
+
+    // ---------- Диаграммаи 14 рӯз ----------
+    function revenueChart(list) {
+      const DAYS = 14, today = new Date(); today.setHours(0, 0, 0, 0);
+      const b = Array.from({ length: DAYS }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - (DAYS - 1 - i)); return { d, sum: 0, n: 0 }; });
+      for (const o of list) {
+        if (o.status === 'cancelled') continue;
+        const t = new Date(String(o.created_at).replace(' ', 'T') + 'Z'); t.setHours(0, 0, 0, 0);
+        const i = Math.round((t - b[0].d) / 864e5);
+        if (i >= 0 && i < DAYS) { b[i].sum += o.total; b[i].n++; }
+      }
+      const max = Math.max(...b.map((x) => x.sum), 1);
+      const nice = Math.pow(10, Math.floor(Math.log10(max))) * (max / Math.pow(10, Math.floor(Math.log10(max))) > 5 ? 10 : max / Math.pow(10, Math.floor(Math.log10(max))) > 2 ? 5 : 2);
+      const top = b.some((x) => x.sum) ? nice : 1000;
+      const W = 720, H = 230, L = 44, T = 8, B = 26, cw = (W - L) / DAYS, bw = Math.min(30, cw * .56), ch = H - T - B;
+      let g = '';
+      for (let k = 0; k <= 4; k++) {
+        const y = T + ch - (ch * k) / 4;
+        g += `<line class="grid" x1="${L}" x2="${W}" y1="${y}" y2="${y}"/><text x="${L - 8}" y="${y + 4}" text-anchor="end">${compact((top * k) / 4)}</text>`;
+      }
+      b.forEach((x, i) => {
+        const h = x.sum ? Math.max(4, (x.sum / top) * ch) : 3, cx = L + cw * i + cw / 2;
+        const lbl = x.d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+        g += `<rect class="bar ${x.sum ? '' : 'zero'} ${i === DAYS - 1 && x.sum ? 'today' : ''}" x="${cx - bw / 2}" y="${T + ch - h}" width="${bw}" height="${h}" rx="6"><title>${lbl}: ${money(x.sum)} · ${x.n} фармоиш</title></rect>`;
+        if (i % 2 === (DAYS - 1) % 2) g += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${lbl}</text>`;
+      });
+      const total = b.reduce((a, x) => a + x.sum, 0), cnt = b.reduce((a, x) => a + x.n, 0);
+      return `<div class="chart-sum"><div><small>Даромади 14 рӯз</small><b>${money(total)}</b></div><div><small>Фармоишҳо</small><b>${cnt}</b></div>
+          <div><small>Миёнаи фармоиш</small><b>${money(cnt ? Math.round(total / cnt) : 0)}</b></div></div>
+        <div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Даромад дар 14 рӯзи охир">
+          <defs><linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ec8f8f"/><stop offset="1" stop-color="#f6c2bf"/></linearGradient>
+          <linearGradient id="barGradDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d65c5c"/><stop offset="1" stop-color="#e88a8a"/></linearGradient></defs>${g}</svg></div>`;
+    }
+
+    // ---------- Бахшҳо ----------
     const tabs = {
       async dashboard() {
-        const s = await api('/api/admin/stats');
-        unread = s.unreadMessages || 0; renderSide();
-        const stat = (ico, label, val, sub = '') => `<div class="card stat"><div class="stat-ico">${icon(ico, 22)}</div>
-          <div><small>${label}</small><b>${val}</b>${sub ? `<em>${sub}</em>` : ''}</div></div>`;
+        const [s, allOrders, prods] = await Promise.all([refreshBadges(), api('/api/admin/orders'), api('/api/products')]);
+        orders = allOrders; products = prods;
+        const active = orders.filter((o) => o.status !== 'cancelled');
+        const kpi = (ico, tint, label, value, foot) => `<div class="ac kpi"><div class="kpi-top"><span>${label}</span><span class="tint ${tint}">${icon(ico, 20)}</span></div><b>${value}</b><small>${foot}</small></div>`;
+
+        const counts = Object.keys(STATUS).map((k) => [k, orders.filter((o) => o.status === k).length]);
+        const brands = Object.entries(products.reduce((a, p) => (a[p.brand] = (a[p.brand] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]).slice(0, 7);
+        const bmax = brands.length ? brands[0][1] : 1;
+        const pById = Object.fromEntries(products.map((p) => [p.id, p]));
+
         panel.innerHTML = `
-          <div class="panel-head"><div><h2>Шарҳи умумӣ</h2><p>Ҳолати мағоза дар як нигоҳ</p></div></div>
-          <div class="stats">
-            ${stat('money', 'Даромад', money(s.revenue), 'аз фармоишҳои супоридашуда')}
-            ${stat('package', 'Фармоишҳо', s.orders, s.newOrders + ' нав')}
-            ${stat('phone', 'Маҳсулот', s.products)}
-            ${stat('users', 'Корбарон', s.users, unread ? unread + ' паёми нав' : '')}
+          <div class="kpis">
+            ${kpi('money', 'coral', 'Даромад', money(s.revenue), icon('check', 13) + ' аз фармоишҳои супоридашуда')}
+            ${kpi('package', 'blue', 'Фармоишҳо', s.orders, s.newOrders ? `<span class="pill coral">${s.newOrders} нав</span> интизори коркард` : '<span class="pill gray">0 нав</span> ҳама коркард шудаанд')}
+            ${kpi('phone', 'violet', 'Маҳсулот', s.products, s.lowStock.length ? `<span class="pill amber">${s.lowStock.length}</span> кам дар анбор` : 'ҳама дар анбор ҳастанд')}
+            ${kpi('users', 'green', 'Корбарон', s.users, badges.messages ? `<span class="pill coral">${badges.messages}</span> паёми нав` : 'паёми нав нест')}
           </div>
-          <div class="grid-2" style="gap:20px;align-items:start">
-            <div class="card">
-              <div class="card-head"><h3>${icon('clock', 18)} Фармоишҳои охирин</h3><button class="btn btn-sm btn-ghost" data-tab="orders">Ҳама</button></div>
-              <div class="table-wrap"><table class="tbl"><tbody>
-                ${s.recent.length ? s.recent.map((o) => `<tr><td><b>№${o.id}</b></td><td>${esc(o.customer_name || o.user_name)}</td><td>${money(o.total)}</td><td>${statusBadge(o.status)}</td></tr>`).join('')
-                  : '<tr><td class="muted">Ҳоло фармоиш нест</td></tr>'}
-              </tbody></table></div>
-            </div>
-            <div class="card">
-              <div class="card-head"><h3>${icon('alert', 18)} Дар анбор кам мондааст</h3></div>
-              <div class="table-wrap"><table class="tbl"><tbody>
-                ${s.lowStock.length ? s.lowStock.map((p) => `<tr><td>${esc(p.name)}</td><td style="text-align:right"><b style="color:${p.stock ? 'var(--warning)' : 'var(--danger)'}">${p.stock} адад</b></td></tr>`).join('')
-                  : '<tr><td class="muted">Ҳамаи маҳсулот кофӣ аст</td></tr>'}
-              </tbody></table></div>
-            </div>
-          </div>`;
+
+          <div class="dash-grid">
+            <section class="ac"><div class="ac-head"><h3>${icon('trend', 18)} Даромад</h3><span class="pill gray">14 рӯзи охир</span></div>
+              <div class="ac-body">${revenueChart(orders)}</div></section>
+            <section class="ac"><div class="ac-head"><h3>${icon('package', 18)} Фармоишҳо аз рӯи ҳолат</h3><button class="link-btn" data-tab="orders">Дидан ${icon('chevronRight', 14)}</button></div>
+              <div class="ac-body">
+                <div class="stack">${orders.length ? counts.filter(([, n]) => n).map(([k, n]) => `<span class="c-${k}" style="width:${(n / orders.length) * 100}%" title="${STATUS[k]}: ${n}"></span>`).join('') : ''}</div>
+                ${counts.map(([k, n]) => `<div class="leg"><i class="c-${k}"></i>${STATUS[k]}<b>${n}</b><small>${orders.length ? Math.round((n / orders.length) * 100) : 0}%</small></div>`).join('')}
+              </div></section>
+          </div>
+
+          <div class="dash-grid">
+            <section class="ac"><div class="ac-head"><h3>${icon('clock', 18)} Фармоишҳои охирин</h3><button class="link-btn" data-tab="orders">Дидан ${icon('chevronRight', 14)}</button></div>
+              ${s.recent.length ? `<div class="dt-wrap"><table class="dt"><thead><tr><th>Фармоиш</th><th>Мизоҷ</th><th class="hide-sm">Сана</th><th>Ҳамагӣ</th><th>Ҳолат</th></tr></thead><tbody>
+                ${s.recent.map((o) => `<tr class="clickable" data-tab="orders"><td><b>№${o.id}</b></td><td>${esc(o.customer_name || o.user_name)}</td><td class="hide-sm num">${shortDate(o.created_at)}</td><td class="num"><b>${money(o.total)}</b></td><td>${statusBadge(o.status)}</td></tr>`).join('')}
+              </tbody></table></div>` : emptyBox('package', 'Ҳоло фармоиш нест', 'Фармоишҳо пас аз харид дар сайт дар ин ҷо пайдо мешаванд.')}</section>
+            <section class="ac"><div class="ac-head"><h3>${icon('alert', 18)} Дар анбор кам</h3><button class="link-btn" data-tab="products" data-stockfilter="low">Дидан ${icon('chevronRight', 14)}</button></div>
+              ${s.lowStock.length ? `<ul class="mini">${s.lowStock.slice(0, 6).map((l) => { const p = pById[l.id] || l; return `<li><img class="pthumb" src="${phoneImg(p)}" alt="" loading="lazy"><div><b>${esc(l.name)}</b>${stockBadge(l.stock)}</div><button class="ib" data-edit="${l.id}" title="Таҳрир">${icon('edit', 16)}</button></li>`; }).join('')}</ul>`
+                : emptyBox('check', 'Ҳама чиз хуб аст', 'Ҳамаи телефонҳо дар анбор кофӣ ҳастанд.')}</section>
+          </div>
+
+          <section class="ac"><div class="ac-head"><h3>${icon('tag', 18)} Брендҳо дар каталог</h3><span class="pill gray">${products.length} модел</span></div>
+            <div class="ac-body">${brands.map(([n, c]) => `<div class="hbar"><span>${esc(n)}</span><div><i style="width:${(c / bmax) * 100}%"></i></div><b>${c}</b></div>`).join('')}</div></section>`;
       },
 
       async products() {
         [products, categories] = await Promise.all([api('/api/products'), api('/api/categories')]);
-        panel.innerHTML = `
-          <div class="panel-head"><div><h2>Маҳсулот</h2><p>${products.length} модел дар каталог</p></div>
-            <button class="btn" id="addP">${icon('plus', 16)} Илова кардан</button></div>
-          <div class="card table-wrap"><table class="tbl">
-            <thead><tr><th></th><th>Ном</th><th>Категория</th><th>Нарх</th><th>Рейтинг</th><th>Анбор</th><th></th></tr></thead>
-            <tbody>${products.map((p) => `
-              <tr>
-                <td><img class="thumb" src="${phoneImg(p)}" alt=""></td>
-                <td><b>${esc(p.name)}</b><br><small class="muted">${esc([p.brand, p.ram, p.storage].filter(Boolean).join(' · '))}</small></td>
-                <td>${p.category_name ? `<span class="cell-ico">${icon(p.category_icon, 16)}${esc(p.category_name)}</span>` : '<span class="muted">—</span>'}</td>
-                <td><b style="color:var(--red)">${money(p.price)}</b>${p.old_price ? `<br><s class="muted">${money(p.old_price)}</s>` : ''}</td>
-                <td>${stars(p.rating, 12)}<br><small class="muted">${p.rating} · ${p.reviews} шарҳ</small></td>
-                <td><b style="color:${p.stock < 5 ? 'var(--danger)' : 'inherit'}">${p.stock}</b></td>
-                <td>${actionBtns(`data-edit="${p.id}"`, `data-delp="${p.id}"`)}</td>
-              </tr>`).join('')}</tbody>
-          </table></div>`;
-        $('#addP').onclick = () => openModal();
+        const st = S.products;
+        const brands = [...new Set(products.map((p) => p.brand))].sort();
+        $('#brandList').innerHTML = brands.map((b) => `<option>${esc(b)}</option>`).join('');
+        const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`;
+        panel.innerHTML = `<section class="ac">
+          <div class="tbar">
+            <label class="tsearch">${icon('search', 18)}<input data-f="products.q" value="${esc(st.q)}" placeholder="Ҷустуҷӯи ном ё бренд…" aria-label="Ҷустуҷӯ"></label>
+            <select class="tsel" data-f="products.brand" aria-label="Бренд">${opt('', 'Ҳамаи брендҳо', st.brand)}${brands.map((b) => opt(b, b, st.brand)).join('')}</select>
+            <select class="tsel" data-f="products.cat" aria-label="Категория">${opt('', 'Ҳамаи категорияҳо', st.cat)}${categories.map((c) => opt(c.id, c.name, st.cat)).join('')}${opt('none', 'Бе категория', st.cat)}</select>
+            <select class="tsel" data-f="products.stock" aria-label="Анбор">${opt('', 'Анбор: ҳама', st.stock)}${opt('in', 'Дар анбор', st.stock)}${opt('low', 'Кам (камтар аз 5)', st.stock)}${opt('out', 'Тамомшуда', st.stock)}</select>
+            <select class="tsel" data-f="products.sort" aria-label="Тартиб">${opt('new', 'Аввал навҳо', st.sort)}${opt('cheap', 'Арзонтар', st.sort)}${opt('expensive', 'Гаронтар', st.sort)}${opt('stock', 'Анбор: кам → зиёд', st.sort)}${opt('name', 'Аз рӯи ном', st.sort)}</select>
+          </div>
+          <div id="tbl-products"></div></section>`;
+        renderProducts();
       },
 
       async categories() {
         categories = await api('/api/categories');
-        panel.innerHTML = `
-          <div class="panel-head"><div><h2>Категорияҳо</h2><p>Гурӯҳбандии телефонҳо дар каталог</p></div></div>
-          <form class="card card-pad" id="cform" style="margin-bottom:20px">
-            <input type="hidden" name="id">
-            <div class="cat-form">
-              <div class="field" style="margin:0"><label>Номи категория</label><input name="name" required placeholder="масалан: Аксессуарҳо"></div>
-              <div class="field" style="margin:0"><label>Тартиб</label><input name="sort" type="number" value="0"></div>
-              <div style="display:flex;gap:8px">
-                <button class="btn" id="cSave">${icon('plus', 16)} Илова</button>
+        panel.innerHTML = `<div class="cat-layout">
+          <form class="ac" id="cform">
+            <div class="ac-head"><h3 id="cTitleForm">${icon('plus', 18)} Категорияи нав</h3></div>
+            <div class="ac-body">
+              <input type="hidden" name="id">
+              <div class="field"><label>Номи категория</label><input name="name" required placeholder="масалан: Аксессуарҳо"></div>
+              <div class="field"><label>Тартиб</label><input name="sort" type="number" value="0"></div>
+              <div class="field"><label>Иконка</label>
+                <div class="icon-pick">${CATEGORY_ICONS.map((k, i) => `<label title="${k}"><input type="radio" name="icon" value="${k}" ${i === 0 ? 'checked' : ''}><span>${icon(k, 18)}</span></label>`).join('')}</div></div>
+              <div style="display:flex;gap:8px;margin-top:6px">
+                <button class="btn" id="cSave" style="flex:1">${icon('plus', 16)} Илова кардан</button>
                 <button type="button" class="btn btn-ghost" id="cCancel" hidden>Бекор</button>
               </div>
             </div>
-            <div class="field" style="margin:16px 0 0"><label>Иконка</label>
-              <div class="icon-pick">${CATEGORY_ICONS.map((k, i) => `<label title="${k}"><input type="radio" name="icon" value="${k}" ${i === 0 ? 'checked' : ''}><span>${icon(k, 18)}</span></label>`).join('')}</div>
-            </div>
           </form>
-          <div class="card table-wrap"><table class="tbl">
-            <thead><tr><th>Категория</th><th>Тартиб</th><th>Маҳсулот</th><th></th></tr></thead>
-            <tbody>${categories.length ? categories.map((c) => `
-              <tr>
-                <td><span class="cell-ico"><span class="cat-ico">${icon(c.icon, 18)}</span><b>${esc(c.name)}</b></span></td>
-                <td>${c.sort}</td><td>${c.count}</td>
-                <td>${actionBtns(`data-editc="${c.id}"`, `data-delc="${c.id}"`)}</td>
-              </tr>`).join('') : '<tr><td class="muted">Ҳоло категория нест</td></tr>'}</tbody>
-          </table></div>`;
+          <section class="ac"><div class="ac-head"><h3>${icon('folder', 18)} Ҳамаи категорияҳо</h3><span class="pill gray">${categories.length}</span></div>
+            ${categories.length ? `<div class="dt-wrap"><table class="dt"><thead><tr><th>Категория</th><th>Тартиб</th><th>Маҳсулот</th><th></th></tr></thead><tbody>
+              ${categories.map((c) => `<tr><td><div class="cell"><span class="cat-ico">${icon(c.icon, 18)}</span><b>${esc(c.name)}</b></div></td>
+                <td class="num">${c.sort}</td><td><span class="tag">${c.count} модел</span></td><td>${acts(`data-editc="${c.id}"`, `data-delc="${c.id}"`)}</td></tr>`).join('')}
+            </tbody></table></div>` : emptyBox('folder', 'Ҳоло категория нест', 'Аввалин категорияро дар тарафи чап илова кунед.')}</section></div>`;
         const cf = $('#cform');
         cf.onsubmit = async (e) => {
           e.preventDefault();
@@ -198,66 +333,175 @@
 
       async orders() {
         orders = await api('/api/admin/orders');
-        panel.innerHTML = `<div class="panel-head"><div><h2>Фармоишҳо</h2><p>Ҳамагӣ ${orders.length} фармоиш</p></div></div>` + (orders.length ? orders.map((o) => `
-          <div class="card order">
-            <div class="order-head"><div><b>Фармоиши №${o.id}</b> <span class="muted">· ${date(o.created_at)}</span></div>
-              <div style="display:flex;gap:8px;align-items:center">${statusSelect(o)}${actionBtns(`data-edito="${o.id}"`, `data-delo="${o.id}"`)}</div></div>
-            <div class="order-body">
-              <div class="order-info">
-                <span>${icon('user', 15)} <b>${esc(o.customer_name || o.user_name)}</b></span>
-                <span>${icon('mail', 15)} ${esc(o.user_email)}</span>
-                <span>${icon('call', 15)} ${esc(o.phone)}</span>
-                <span>${icon('pin', 15)} ${esc(o.address)}</span>
-                <span>${icon(o.payment === 'card' ? 'card' : 'cash', 15)} ${o.payment === 'card' ? 'Корт' : 'Нақд'}</span>
-                ${o.note ? `<span>${icon('message', 15)} ${esc(o.note)}</span>` : ''}
-              </div>
-              ${o.items.map((i) => `<div class="order-line"><span>${esc(i.name)} × ${i.qty}</span><span>${money(i.price * i.qty)}</span></div>`).join('')}
-              ${o.discount ? `<div class="order-line"><span>Купон ${esc(o.coupon)}</span><span style="color:var(--success)">−${money(o.discount)}</span></div>` : ''}
-            </div>
-            <div class="order-foot"><span class="muted">Ҳамагӣ</span><b>${money(o.total)}</b></div>
-          </div>`).join('') : `<div class="card">${emptyState('package', 'Ҳоло фармоиш нест')}</div>`);
-      },
-
-      async messages() {
-        const list = await api('/api/admin/messages');
-        unread = list.filter((m) => !m.is_read).length; renderSide();
-        panel.innerHTML = `<div class="panel-head"><div><h2>Паёмҳо</h2><p>${list.length} паём · ${unread} нав</p></div></div>` + (list.length ? list.map((m) => `
-          <div class="card msg ${m.is_read ? '' : 'unread'}">
-            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
-              <div class="order-info" style="margin:0">
-                <span>${icon('user', 15)} <b>${esc(m.name)}</b></span><span>${icon('mail', 15)} ${esc(m.email)}</span>
-                ${m.phone ? `<span>${icon('call', 15)} ${esc(m.phone)}</span>` : ''}<span class="muted">${date(m.created_at)}</span>
-              </div>
-              <div class="actions" style="display:flex;gap:6px">
-                <button class="btn btn-sm ${m.is_read ? 'btn-ghost' : 'btn-soft'}" data-read="${m.id}" data-to="${m.is_read ? 0 : 1}">${m.is_read ? 'Нахондашуда' : 'Хонда шуд'}</button>
-                <button class="icon-btn square danger" data-delm="${m.id}" title="Нест кардан">${icon('trash', 16)}</button>
-              </div>
-            </div>
-            <p>${esc(m.message)}</p>
-          </div>`).join('') : `<div class="card">${emptyState('message', 'Ҳоло паём нест', 'Паёмҳо аз саҳифаи «Тамос» дар ин ҷо пайдо мешаванд.')}</div>`);
+        refreshBadges().catch(() => {});
+        if (!orders.length) {
+          const step = (n, ico, tint, t, d) => `<div class="ac step"><span class="tint ${tint}">${icon(ico, 20)}</span><div><em>ҚАДАМИ ${n}</em><b>${t}</b><p>${d}</p></div></div>`;
+          panel.innerHTML = `<section class="ac">${emptyBox('package', 'Ҳоло фармоиш нест',
+            'Вақте ки муштариён дар сайт харид мекунанд, фармоишҳо дар ин ҷо пайдо мешаванд. Шумо ҳолат, суроға ва пардохти онҳоро идора мекунед.',
+            `<a class="btn btn-sm" href="shop.html" target="_blank" rel="noopener">${icon('bag', 16)} Кушодани мағоза</a>`)}</section>
+            <div class="steps3">
+              ${step(1, 'bag', 'blue', 'Муштарӣ фармоиш медиҳад', 'Дар сайт телефонро ба сабад илова карда, суроға ва тарзи пардохтро интихоб мекунад.')}
+              ${step(2, 'refresh', 'amber', 'Шумо коркард мекунед', 'Ҳолатро ба «Дар коркард» ва «Фиристода шуд» иваз кунед — муштарӣ онро мебинад.')}
+              ${step(3, 'check', 'green', 'Фармоиш супорида мешавад', 'Пас аз «Супорида шуд» маблағ ба даромади мағоза илова мешавад.')}
+            </div>`;
+          return;
+        }
+        const st = S.orders;
+        const cnt = { all: orders.length };
+        for (const k of Object.keys(STATUS)) cnt[k] = orders.filter((o) => o.status === k).length;
+        panel.innerHTML = `<section class="ac">
+          <div class="tbar">
+            <div class="seg" role="tablist">${[['all', 'Ҳама'], ...Object.entries(STATUS)].map(([k, v]) => `<button data-seg="orders" data-v="${k}" class="${st.status === k ? 'on' : ''}">${v}<i>${cnt[k]}</i></button>`).join('')}</div>
+            <label class="tsearch">${icon('search', 18)}<input data-f="orders.q" value="${esc(st.q)}" placeholder="№, ном, телефон ё суроға…" aria-label="Ҷустуҷӯ"></label>
+          </div>
+          <div id="tbl-orders"></div></section>`;
+        renderOrders();
       },
 
       async users() {
         users = await api('/api/admin/users');
-        panel.innerHTML = `
-          <div class="panel-head"><div><h2>Корбарон</h2><p>${users.length} ҳисоби сабтшуда</p></div>
-            <button class="btn" id="addU">${icon('plus', 16)} Илова кардан</button></div>
-          <div class="card table-wrap"><table class="tbl">
-            <thead><tr><th>Корбар</th><th>Тамос</th><th>Фармоиш</th><th>Нақш</th><th></th></tr></thead>
-            <tbody>${users.map((u) => `
-              <tr>
-                <td><span class="cell-ico"><span class="avatar sm">${initial(u.name)}</span>
-                  <span><b>${esc(u.name)}</b><br><small class="muted">${date(u.created_at)}</small></span></span></td>
-                <td>${esc(u.email)}<br><small class="muted">${esc(u.phone)}</small></td>
-                <td>${u.orders}</td>
-                <td><span class="role ${u.role}">${u.role === 'admin' ? 'Админ' : 'Корбар'}</span></td>
-                <td>${u.id === ME.id ? `<div class="actions"><small class="muted">шумо</small>
-                  <button class="icon-btn square" data-editu="${u.id}" title="Таҳрир">${icon('edit', 16)}</button></div>`
-                  : actionBtns(`data-editu="${u.id}"`, `data-delu="${u.id}"`)}</td>
-              </tr>`).join('')}</tbody>
-          </table></div>`;
-        $('#addU').onclick = () => openUser();
+        const st = S.users;
+        const opt = (v, l) => `<option value="${v}" ${st.role === v ? 'selected' : ''}>${l}</option>`;
+        panel.innerHTML = `<section class="ac">
+          <div class="tbar">
+            <label class="tsearch">${icon('search', 18)}<input data-f="users.q" value="${esc(st.q)}" placeholder="Ном, email ё телефон…" aria-label="Ҷустуҷӯ"></label>
+            <select class="tsel" data-f="users.role" aria-label="Нақш">${opt('', 'Ҳамаи нақшҳо')}${opt('admin', 'Админҳо')}${opt('user', 'Корбарон')}</select>
+          </div>
+          <div id="tbl-users"></div></section>`;
+        renderUsers();
       },
+
+      async messages() {
+        messages = await api('/api/admin/messages');
+        refreshBadges().catch(() => {});
+        if (!messages.length) {
+          panel.innerHTML = `<section class="ac">${emptyBox('inbox', 'Ҳоло паём нест', 'Паёмҳое, ки муштариён аз саҳифаи «Тамос» мефиристанд, дар ин ҷо пайдо мешаванд.',
+            `<a class="btn btn-sm btn-outline" href="contact.html" target="_blank" rel="noopener">${icon('external', 16)} Саҳифаи «Тамос»</a>`)}</section>`;
+          return;
+        }
+        const st = S.messages, unread = messages.filter((m) => !m.is_read).length;
+        panel.innerHTML = `<section class="ac">
+          <div class="tbar">
+            <div class="seg">${[['all', 'Ҳама', messages.length], ['unread', 'Нав', unread], ['read', 'Хондашуда', messages.length - unread]].map(([k, l, n]) => `<button data-seg="messages" data-v="${k}" class="${st.filter === k ? 'on' : ''}">${l}<i>${n}</i></button>`).join('')}</div>
+            <label class="tsearch">${icon('search', 18)}<input data-f="messages.q" value="${esc(st.q)}" placeholder="Ном, email ё матн…" aria-label="Ҷустуҷӯ"></label>
+          </div>
+          <div id="tbl-messages"></div></section>`;
+        renderMessages();
+      },
+    };
+
+    // ---------- Ҷадвалҳо (бе аз нав кашидани филтрҳо) ----------
+    function renderProducts() {
+      const st = S.products, q = st.q.trim().toLowerCase();
+      let list = products.filter((p) => (!q || (p.name + ' ' + p.brand).toLowerCase().includes(q))
+        && (!st.brand || p.brand === st.brand)
+        && (!st.cat || (st.cat === 'none' ? !p.category_id : String(p.category_id) === String(st.cat)))
+        && (!st.stock || (st.stock === 'out' ? p.stock <= 0 : st.stock === 'low' ? p.stock > 0 && p.stock < 5 : p.stock > 0)));
+      const sorters = { cheap: (a, b) => a.price - b.price, expensive: (a, b) => b.price - a.price, stock: (a, b) => a.stock - b.stock, name: (a, b) => a.name.localeCompare(b.name), new: (a, b) => b.id - a.id };
+      list = [...list].sort(sorters[st.sort] || sorters.new);
+      const { rows, pages } = paginate(list, st);
+      $('#tbl-products').innerHTML = list.length ? `<div class="dt-wrap"><table class="dt">
+        <thead><tr><th>Маҳсулот</th><th class="hide-sm">Категория</th><th>Нарх</th><th>Анбор</th><th class="hide-sm">Рейтинг</th><th></th></tr></thead>
+        <tbody>${rows.map((p) => `<tr>
+          <td><div class="cell"><img class="pthumb" src="${phoneImg(p)}" alt="" loading="lazy"><div><b title="${esc(p.name)}">${esc(p.name)}</b><span class="sub">${esc([p.brand, p.ram, p.storage].filter(Boolean).join(' · '))}</span></div></div></td>
+          <td class="hide-sm">${p.category_name ? `<span class="tag">${icon(p.category_icon, 14)} ${esc(p.category_name)}</span>` : '<span class="sub">—</span>'}</td>
+          <td class="num"><b>${money(p.price)}</b>${p.old_price > p.price ? `<span class="sub"><s>${money(p.old_price)}</s> · −${Math.round((1 - p.price / p.old_price) * 100)}%</span>` : ''}</td>
+          <td>${stockBadge(p.stock)}</td>
+          <td class="hide-sm"><span class="rate">${icon('star', 14)} ${Number(p.rating || 0).toFixed(1)}</span><span class="sub">${p.reviews || 0} шарҳ</span></td>
+          <td>${acts(`data-edit="${p.id}"`, `data-delp="${p.id}"`)}</td></tr>`).join('')}</tbody></table></div>${pager('products', st, list.length, pages)}`
+        : emptyBox('search', 'Чизе ёфт нашуд', 'Филтрҳоро иваз кунед ё ҷустуҷӯро тоза намоед.', `<button class="btn btn-outline btn-sm" data-reset="products">${icon('refresh', 16)} Тоза кардани филтрҳо</button>`);
+    }
+
+    function renderOrders() {
+      const st = S.orders, q = st.q.trim().toLowerCase();
+      const list = orders.filter((o) => (st.status === 'all' || o.status === st.status)
+        && (!q || [o.id, o.customer_name, o.user_name, o.user_email, o.phone, o.address].join(' ').toLowerCase().includes(q.replace(/^№/, ''))));
+      const { rows, pages } = paginate(list, st);
+      $('#tbl-orders').innerHTML = list.length ? `<div class="dt-wrap"><table class="dt">
+        <thead><tr><th>Фармоиш</th><th>Мизоҷ</th><th class="hide-sm">Маҳсулот</th><th>Ҳамагӣ</th><th class="hide-sm">Пардохт</th><th>Ҳолат</th><th></th></tr></thead>
+        <tbody>${rows.map((o) => {
+          const first = o.items[0], more = o.items.length - 1;
+          return `<tr>
+            <td><b>№${o.id}</b><span class="sub">${shortDate(o.created_at)} · ${shortTime(o.created_at)}</span></td>
+            <td><div class="cell"><span class="uav" style="background:${avColor(o.user_email)}">${initial(o.customer_name || o.user_name)}</span><div><b>${esc(o.customer_name || o.user_name)}</b><span class="sub">${esc(o.phone)}</span></div></div></td>
+            <td class="hide-sm"><span title="${esc(o.items.map((i) => i.name + ' × ' + i.qty).join('\n'))}">${first ? esc(first.name) + (first.qty > 1 ? ' × ' + first.qty : '') : '—'}</span>${more > 0 ? `<span class="sub">ва боз ${more} маҳсулот</span>` : ''}</td>
+            <td class="num"><b>${money(o.total)}</b>${o.discount ? `<span class="sub">купон ${esc(o.coupon)} −${money(o.discount)}</span>` : ''}</td>
+            <td class="hide-sm"><span class="pay">${icon(o.payment === 'card' ? 'card' : 'cash', 16)} ${o.payment === 'card' ? 'Корт' : 'Нақд'}</span></td>
+            <td>${statusSelect(o)}</td>
+            <td>${acts(`data-edito="${o.id}"`, `data-delo="${o.id}"`)}</td></tr>`;
+        }).join('')}</tbody></table></div>${pager('orders', st, list.length, pages)}`
+        : emptyBox('search', 'Фармоиш ёфт нашуд', 'Дар ин ҳолат ё бо ин ҷустуҷӯ фармоиш нест.', `<button class="btn btn-outline btn-sm" data-reset="orders">${icon('refresh', 16)} Нишон додани ҳама</button>`);
+    }
+
+    function renderUsers() {
+      const st = S.users, q = st.q.trim().toLowerCase();
+      const list = users.filter((u) => (!st.role || u.role === st.role) && (!q || [u.name, u.email, u.phone].join(' ').toLowerCase().includes(q)));
+      const { rows, pages } = paginate(list, st);
+      $('#tbl-users').innerHTML = list.length ? `<div class="dt-wrap"><table class="dt">
+        <thead><tr><th>Корбар</th><th class="hide-sm">Тамос</th><th>Фармоишҳо</th><th>Нақш</th><th></th></tr></thead>
+        <tbody>${rows.map((u) => `<tr>
+          <td><div class="cell"><span class="uav" style="background:${avColor(u.email)}">${initial(u.name)}</span><div><b>${esc(u.name)}${u.id === ME.id ? ' <span class="pill gray">шумо</span>' : ''}</b><span class="sub">аз ${shortDate(u.created_at)}</span></div></div></td>
+          <td class="hide-sm">${esc(u.email)}<span class="sub">${esc(u.phone || '—')}</span></td>
+          <td><span class="tag">${icon('package', 14)} ${u.orders}</span></td>
+          <td><span class="role ${u.role}">${u.role === 'admin' ? 'Админ' : 'Корбар'}</span></td>
+          <td>${acts(`data-editu="${u.id}"`, u.id === ME.id ? '' : `data-delu="${u.id}"`)}</td></tr>`).join('')}</tbody></table></div>${pager('users', st, list.length, pages)}`
+        : emptyBox('search', 'Корбар ёфт нашуд', 'Ҷустуҷӯ ё филтрро иваз кунед.', `<button class="btn btn-outline btn-sm" data-reset="users">${icon('refresh', 16)} Тоза кардани филтрҳо</button>`);
+    }
+
+    function renderMessages() {
+      const st = S.messages, q = st.q.trim().toLowerCase();
+      const list = messages.filter((m) => (st.filter === 'all' || (st.filter === 'unread' ? !m.is_read : m.is_read))
+        && (!q || [m.name, m.email, m.phone, m.message].join(' ').toLowerCase().includes(q)));
+      $('#tbl-messages').innerHTML = list.length ? `<div class="msgs">${list.map((m) => `
+        <article class="msg-card ${m.is_read ? '' : 'unread'}">
+          <span class="uav" style="background:${avColor(m.email)}">${initial(m.name)}</span>
+          <div>
+            <div class="msg-meta">${m.is_read ? '' : '<span class="dot-new" title="Нав"></span>'}<b>${esc(m.name)}</b><span>${esc(m.email)}</span>${m.phone ? `<span>${esc(m.phone)}</span>` : ''}<span>${shortDate(m.created_at)} · ${shortTime(m.created_at)}</span></div>
+            <p>${esc(m.message)}</p>
+          </div>
+          <div class="acts" style="align-self:flex-start">
+            <a class="ib" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('RealPhone — ҷавоб')}" title="Ҷавоб додан" aria-label="Ҷавоб додан">${icon('reply', 16)}</a>
+            <button class="ib" data-read="${m.id}" data-to="${m.is_read ? 0 : 1}" title="${m.is_read ? 'Нахонда кардан' : 'Хонда шуд'}">${icon(m.is_read ? 'mail' : 'check', 16)}</button>
+            <button class="ib del" data-delm="${m.id}" title="Нест кардан">${icon('trash', 16)}</button>
+          </div>
+        </article>`).join('')}</div>`
+        : emptyBox('search', 'Паём ёфт нашуд', 'Филтр ё ҷустуҷӯро иваз кунед.');
+    }
+    const RENDER = { products: renderProducts, orders: renderOrders, users: renderUsers, messages: renderMessages };
+
+    // ---------- Модали маҳсулот ----------
+    const imgPrev = $('#imgPrev');
+    $('#mx').innerHTML = icon('x', 18);
+    $('#uploadLbl').insertAdjacentHTML('afterbegin', icon('image', 16) + ' Боргузории расм');
+    async function openModal(p = {}) {
+      if (!categories.length) categories = await api('/api/categories');
+      pform.reset();
+      $('#mtitle').textContent = p.id ? 'Таҳрири маҳсулот' : 'Маҳсулоти нав';
+      $('#catSelect').innerHTML = '<option value="">— Бе категория —</option>' + categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+      const defaults = { stock: 0, rating: 4.5, reviews: 0 };
+      for (const el of pform.elements) if (el.name) el.value = p[el.name] ?? defaults[el.name] ?? '';
+      imgPrev.src = phoneImg({ brand: p.brand || '', image: p.image });
+      modal.classList.add('open');
+    }
+    const closeModal = () => modal.classList.remove('open');
+    $('#mclose').onclick = closeModal;
+    $('#mx').onclick = closeModal;
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    pform.elements.image.addEventListener('input', (e) => { imgPrev.src = phoneImg({ brand: '', image: e.target.value }); });
+    $('#imgFile').onchange = async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const fd = new FormData(); fd.append('image', file);
+      try { const { url } = await api('/api/admin/upload', { method: 'POST', body: fd }); pform.elements.image.value = url; imgPrev.src = phoneImg({ image: url }); toast('Расм бор шуд'); }
+      catch (err) { toast(err.message, true); }
+    };
+    pform.onsubmit = async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(pform));
+      try {
+        if (data.id) await api('/api/admin/products/' + data.id, { method: 'PUT', body: data });
+        else await api('/api/admin/products', { method: 'POST', body: data });
+        closeModal(); toast('Маҳсулот нигоҳ дошта шуд'); show(tab);
+      } catch (err) { toast(err.message, true); }
     };
 
     // ---------- Модали фармоиш / корбар ----------
@@ -272,23 +516,24 @@
     }
     const closeE = () => emodal.classList.remove('open');
     emodal.addEventListener('click', (e) => { if (e.target === emodal || e.target.closest('[data-eclose]')) closeE(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeE(); });
     eform.onsubmit = async (e) => {
       e.preventDefault();
-      try { await esave(Object.fromEntries(new FormData(eform))); closeE(); } catch (err) { toast(err.message, true); }
+      try { await esave(Object.fromEntries(new FormData(eform))); closeE(); } catch (err) { if (err.message) toast(err.message, true); }
     };
 
     function openOrder(o) {
-      const st = Object.entries(STATUS);
-      openE('Таҳрири фармоиши №' + o.id, `
+      openE('Фармоиши №' + o.id, `
+        <div class="order-items">${o.items.map((i) => `<div><span>${esc(i.name)} × ${i.qty}</span><span class="num">${money(i.price * i.qty)}</span></div>`).join('')}
+          ${o.discount ? `<div style="font-weight:500;background:#fff"><span>Купон ${esc(o.coupon)}</span><span style="color:var(--success)">−${money(o.discount)}</span></div>` : ''}
+          <div><span>Ҳамагӣ</span><span class="num">${money(o.total)}</span></div></div>
         ${fld('Номи мизоҷ', 'customer_name', o.customer_name || o.user_name)}
         <div class="grid-2">${fld('Телефон *', 'phone', o.phone, 'required')}
           ${sel('Пардохт', 'payment', [['cash', 'Нақд'], ['card', 'Корт']], o.payment)}</div>
         ${fld('Суроға *', 'address', o.address, 'required')}
         ${fld('Эзоҳ', 'note', o.note)}
-        ${o.status === 'cancelled' ? '<p class="muted">Ин фармоиш бекор шудааст — ҳолаташро иваз кардан мумкин нест.</p>' : sel('Ҳолат', 'status', st, o.status)}`,
+        ${o.status === 'cancelled' ? '<p class="sub">Ин фармоиш бекор шудааст — ҳолаташро иваз кардан мумкин нест.</p>' : sel('Ҳолат', 'status', Object.entries(STATUS), o.status)}`,
       async (d) => {
-        if (d.status === 'cancelled' && o.status !== 'cancelled' && !confirm('Фармоишро бекор кунем? Маҳсулот ба анбор бармегардад.')) throw new Error('Бекор карда нашуд');
+        if (d.status === 'cancelled' && o.status !== 'cancelled' && !(await ask('Фармоишро бекор кунем?', 'Маҳсулот ба анбор бармегардад.', 'Бекор кардан'))) throw new Error('');
         await api('/api/admin/orders/' + o.id, { method: 'PUT', body: d });
         toast('Фармоиш нигоҳ дошта шуд'); tabs.orders();
       });
@@ -307,103 +552,112 @@
         if (u.id) await api('/api/admin/users/' + u.id, { method: 'PUT', body: d });
         else await api('/api/admin/users', { method: 'POST', body: d });
         toast('Корбар нигоҳ дошта шуд');
-        if (self) await loadMe();
+        if (self) { await loadMe(); renderSide(); }
         tabs.users();
       });
     }
 
-    // ---------- Модал ----------
-    const imgPrev = $('#imgPrev');
-    function openModal(p = {}) {
-      pform.reset();
-      $('#mtitle').textContent = p.id ? 'Таҳрири маҳсулот' : 'Маҳсулоти нав';
-      $('#catSelect').innerHTML = '<option value="">— Бе категория —</option>' +
-        categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-      const defaults = { stock: 0, rating: 4.5, reviews: 0 };
-      for (const el of pform.elements) if (el.name) el.value = p[el.name] ?? defaults[el.name] ?? '';
-      imgPrev.src = phoneImg({ brand: p.brand || '', image: p.image });
-      modal.classList.add('open');
-    }
-    const closeModal = () => modal.classList.remove('open');
-    $('#mclose').onclick = closeModal;
-    $('#mx').onclick = closeModal;
-    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
-    pform.elements.image.addEventListener('input', (e) => { imgPrev.src = phoneImg({ brand: '', image: e.target.value }); });
-
-    $('#imgFile').onchange = async (e) => {
-      const file = e.target.files[0]; if (!file) return;
-      const fd = new FormData(); fd.append('image', file);
-      try { const { url } = await api('/api/admin/upload', { method: 'POST', body: fd }); pform.elements.image.value = url; imgPrev.src = phoneImg({ image: url }); toast('Расм бор шуд'); }
-      catch (err) { toast(err.message, true); }
-    };
-
-    pform.onsubmit = async (e) => {
-      e.preventDefault();
-      const data = Object.fromEntries(new FormData(pform));
-      try {
-        if (data.id) await api('/api/admin/products/' + data.id, { method: 'PUT', body: data });
-        else await api('/api/admin/products', { method: 'POST', body: data });
-        closeModal(); toast('Маҳсулот нигоҳ дошта шуд'); tabs.products();
-      } catch (err) { toast(err.message, true); }
-    };
-
     // ---------- Амалҳо ----------
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if ($('#cmodal').classList.contains('open')) return closeAsk(false);
+      closeModal(); closeE(); document.body.classList.remove('side-open');
+    });
+    $('#burger').innerHTML = icon('menu', 20);
+    $('#burger').onclick = () => document.body.classList.toggle('side-open');
+    $('#overlay').onclick = () => document.body.classList.remove('side-open');
+    $('#siteBtn').innerHTML = `${icon('external', 16)}<span class="site-label">Сайт</span>`;
+    $('#topAdd').onclick = () => (tab === 'users' ? openUser() : openModal());
+
     document.addEventListener('click', async (e) => {
-      const b = e.target.closest('button'); if (!b || b.closest('.modal')) return;
+      const b = e.target.closest('button, tr[data-tab]');
+      if (!b || b.closest('.modal')) return;
+      const d = b.dataset;
       try {
-        if (b.dataset.tab) show(b.dataset.tab);
-        else if (b.dataset.href) location.href = b.dataset.href;
-        else if ('logout' in b.dataset) logout();
-        else if (b.dataset.editc) {
-          const c = categories.find((x) => x.id == b.dataset.editc);
-          const cf = $('#cform');
+        if (d.tab) {
+          if (d.stockfilter) Object.assign(S.products, DEFAULTS.products, { stock: d.stockfilter, sort: 'stock' });
+          show(d.tab);
+        } else if ('logout' in d) logout();
+        else if (d.page) { S[d.page].page = Number(d.to); RENDER[d.page](); $('#panel').scrollIntoView({ block: 'start' }); }
+        else if (d.seg) {
+          S[d.seg][d.seg === 'orders' ? 'status' : 'filter'] = d.v; S[d.seg].page = 1;
+          b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+          RENDER[d.seg]();
+        } else if (d.reset) { S[d.reset] = { ...DEFAULTS[d.reset] }; tabs[d.reset](); }
+        else if (d.edit) {
+          if (!products.length) products = await api('/api/products');
+          openModal(products.find((p) => p.id == d.edit) || await api('/api/products/' + d.edit));
+        } else if (d.delp) {
+          const p = products.find((x) => x.id == d.delp);
+          if (!(await ask('Маҳсулотро нест кунем?', `«${p ? p.name : ''}» аз каталог пурра нест мешавад.`))) return;
+          await api('/api/admin/products/' + d.delp, { method: 'DELETE' }); toast('Маҳсулот нест карда шуд'); show(tab);
+        } else if (d.editc) {
+          const c = categories.find((x) => x.id == d.editc), cf = $('#cform');
           cf.elements.id.value = c.id; cf.elements.name.value = c.name; cf.elements.sort.value = c.sort;
           const r = cf.querySelector(`input[name="icon"][value="${c.icon}"]`); if (r) r.checked = true;
-          $('#cSave').innerHTML = 'Нигоҳ доштан'; $('#cCancel').hidden = false;
-          cf.scrollIntoView({ behavior: 'smooth' }); cf.elements.name.focus();
-        } else if (b.dataset.delc) {
-          if (!confirm('Категорияро нест кунем? Маҳсулоташ нест намешаванд, танҳо бе категория мемонанд.')) return;
-          await api('/api/admin/categories/' + b.dataset.delc, { method: 'DELETE' }); toast('Категория нест карда шуд'); tabs.categories();
-        } else if (b.dataset.edit) openModal(products.find((p) => p.id == b.dataset.edit));
-        else if (b.dataset.delp) {
-          if (!confirm('Ин маҳсулотро нест кунем?')) return;
-          await api('/api/admin/products/' + b.dataset.delp, { method: 'DELETE' }); toast('Маҳсулот нест карда шуд'); tabs.products();
-        } else if (b.dataset.edito) openOrder(orders.find((o) => o.id == b.dataset.edito));
-        else if (b.dataset.delo) {
-          if (!confirm('Фармоиши №' + b.dataset.delo + '-ро пурра нест кунем? Маҳсулоташ ба анбор бармегардад.')) return;
-          await api('/api/admin/orders/' + b.dataset.delo, { method: 'DELETE' }); toast('Фармоиш нест карда шуд'); tabs.orders();
-        } else if (b.dataset.editu) openUser(users.find((u) => u.id == b.dataset.editu));
-        else if (b.dataset.delu) {
-          if (!confirm('Ин корбар ва ҳамаи фармоишҳояшро нест кунем?')) return;
-          await api('/api/admin/users/' + b.dataset.delu, { method: 'DELETE' }); toast('Корбар нест карда шуд'); tabs.users();
-        } else if (b.dataset.read) {
-          await api('/api/admin/messages/' + b.dataset.read, { method: 'PUT', body: { is_read: b.dataset.to === '1' } }); tabs.messages();
-        } else if (b.dataset.delm) {
-          if (!confirm('Паёмро нест кунем?')) return;
-          await api('/api/admin/messages/' + b.dataset.delm, { method: 'DELETE' }); toast('Паём нест карда шуд'); tabs.messages();
+          $('#cTitleForm').innerHTML = `${icon('edit', 18)} Таҳрири категория`;
+          $('#cSave').innerHTML = `${icon('check', 16)} Нигоҳ доштан`; $('#cCancel').hidden = false;
+          cf.scrollIntoView({ behavior: 'smooth', block: 'start' }); cf.elements.name.focus();
+        } else if (d.delc) {
+          if (!(await ask('Категорияро нест кунем?', 'Маҳсулоташ нест намешаванд, танҳо бе категория мемонанд.'))) return;
+          await api('/api/admin/categories/' + d.delc, { method: 'DELETE' }); toast('Категория нест карда шуд'); tabs.categories();
+        } else if (d.edito) openOrder(orders.find((o) => o.id == d.edito));
+        else if (d.delo) {
+          if (!(await ask(`Фармоиши №${d.delo}-ро нест кунем?`, 'Фармоиш пурра нест мешавад ва маҳсулоташ ба анбор бармегардад.'))) return;
+          await api('/api/admin/orders/' + d.delo, { method: 'DELETE' }); toast('Фармоиш нест карда шуд'); tabs.orders();
+        } else if (d.editu) openUser(users.find((u) => u.id == d.editu));
+        else if (d.delu) {
+          const u = users.find((x) => x.id == d.delu);
+          if (!(await ask('Корбарро нест кунем?', `«${u ? u.name : ''}» ва ҳамаи фармоишҳояш нест мешаванд.`))) return;
+          await api('/api/admin/users/' + d.delu, { method: 'DELETE' }); toast('Корбар нест карда шуд'); tabs.users();
+        } else if (d.read) {
+          await api('/api/admin/messages/' + d.read, { method: 'PUT', body: { is_read: d.to === '1' } }); tabs.messages();
+        } else if (d.delm) {
+          if (!(await ask('Паёмро нест кунем?', 'Ин амалро баргардондан мумкин нест.'))) return;
+          await api('/api/admin/messages/' + d.delm, { method: 'DELETE' }); toast('Паём нест карда шуд'); tabs.messages();
         }
       } catch (err) { toast(err.message, true); }
     });
+
+    // Филтрҳо ва ҷустуҷӯ (бе гум кардани фокус)
+    panel.addEventListener('input', (e) => {
+      const f = e.target.dataset.f; if (!f) return;
+      const [k, prop] = f.split('.');
+      S[k][prop] = e.target.value; if ('page' in S[k]) S[k].page = 1;
+      RENDER[k]();
+    });
+    // Иваз кардани ҳолати фармоиш аз ҷадвал
     panel.addEventListener('change', async (e) => {
       const s = e.target.closest('[data-status]'); if (!s) return;
-      if (s.value === 'cancelled' && !confirm('Фармоишро бекор кунем? Маҳсулот ба анбор бармегардад.')) { tabs.orders(); return; }
-      try { await api('/api/admin/orders/' + s.dataset.status, { method: 'PUT', body: { status: s.value } }); toast('Ҳолати фармоиш иваз шуд'); tabs.orders(); }
-      catch (err) { toast(err.message, true); }
+      const o = orders.find((x) => x.id == s.dataset.status);
+      if (s.value === 'cancelled' && !(await ask('Фармоишро бекор кунем?', 'Маҳсулот ба анбор бармегардад.', 'Бекор кардан'))) { s.value = o.status; return; }
+      try {
+        await api('/api/admin/orders/' + s.dataset.status, { method: 'PUT', body: { status: s.value } });
+        toast('Ҳолати фармоиш иваз шуд'); tabs.orders();
+      } catch (err) { toast(err.message, true); s.value = o.status; }
     });
 
     function show(t) {
-      tab = tabs[t] ? t : 'dashboard';
+      tab = TABS[t] ? t : 'dashboard';
       history.replaceState(null, '', '#' + tab);
-      renderSide();
-      tabs[tab]().catch((err) => toast(err.message, true));
+      document.body.classList.remove('side-open');
+      renderSide(); setHead();
+      panel.innerHTML = '<div class="adm-loading"><div></div><div></div></div>';
+      tabs[tab]().catch((err) => {
+        panel.innerHTML = `<section class="ac">${emptyBox('alert', 'Маълумот бор нашуд', esc(err.message), `<button class="btn btn-sm" data-tab="${tab}">${icon('refresh', 16)} Аз нав кӯшиш</button>`)}</section>`;
+      });
     }
 
-    renderLayout({ noTabbar: true }).then((me) => {
-      if (!me) location.href = 'login.html?next=admin.html';
-      else if (me.role !== 'admin') location.href = 'index.html';
-      else show(tab);
-    });
+    window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS[t] && t !== tab) show(t); });
+
+    (async () => {
+      $('#today').innerHTML = icon('clock', 15) + ' ' + new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const me = await loadMe();
+      if (!me) { location.href = 'login.html?next=admin.html'; return; }
+      if (me.role !== 'admin') { location.href = 'index.html'; return; }
+      show(tab);
+      refreshBadges().catch(() => {});
+    })();
   </script>
 </body>
 </html>
