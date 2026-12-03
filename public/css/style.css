@@ -612,6 +612,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .empty-ico { width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--red); }
 .empty h3 { margin: 0 0 6px; font-size: 20px; color: var(--text); }
 .empty p { margin: 0 0 20px; }
+.demo-warn { display: block; margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: #fff4e5; color: #8a4b00; font-weight: 600; font-size: 14px; line-height: 1.45; }
 .toast { position: fixed; bottom: calc(24px + var(--tabbar-h)); left: 50%; transform: translate(-50%, 160px); z-index: 200; display: flex; align-items: center; gap: 10px; background: var(--dark); color: #fff; padding: 13px 18px; border-radius: 12px; font-weight: 500; font-size: 14.5px; transition: transform .3s; box-shadow: var(--shadow-lg); max-width: calc(100% - 32px); }
 .toast .ico { color: #6ee7a8; }
 .toast.show { transform: translate(-50%, 0); }
