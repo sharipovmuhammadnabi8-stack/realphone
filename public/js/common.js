@@ -70,6 +70,7 @@ const ICONS = {
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   inbox: '<path d="M4 13h4l2 3h4l2-3h4"/><path d="M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/>',
   reply: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/>',
 };
 const CATEGORY_ICONS = ['phone', 'star', 'wallet', 'zap', 'tag', 'tablet', 'watch', 'headphones', 'grid', 'package'];
 
@@ -83,7 +84,7 @@ const heartIcon = (on, size = 18) => on
 
 // ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
-if (STATIC) document.write('<script src="js/static-api.js?v=1796311153"><\/script>');
+if (STATIC) document.write('<script src="js/static-api.js?v=1796313593"><\/script>');
 
 // ---------- Ёрирасонҳо ----------
 async function api(url, opts = {}) {
@@ -105,6 +106,8 @@ const money = (n) => Number(n || 0).toLocaleString('ru-RU', { maximumFractionDig
 const date = (s) => new Date(String(s).replace(' ', 'T') + 'Z').toLocaleString('ru-RU',
   { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const qs = (k) => new URLSearchParams(location.search).get(k);
+// Тарҷума (js/i18n.js); дар панели админ — бе тарҷума
+const tr = (s) => (window.I18N ? I18N.t(s) : s);
 const $ = (sel, root = document) => root.querySelector(sel);
 
 const STATUS = { new: 'Нав', processing: 'Дар коркард', shipped: 'Фиристода шуд', done: 'Супорида шуд', cancelled: 'Бекор шуд' };
@@ -276,6 +279,27 @@ async function logout() {
 const LOGO = `<a href="index.html" class="logo"><span class="logo-mark">${icon('phone', 17)}</span><span>Real<b>Phone</b></span></a>`;
 
 // ---------- Header, менюи поёнӣ ва footer ----------
+// Интихоби забон дар header
+function langPicker() {
+  if (!window.I18N) return '';
+  const cur = I18N.LANGS.find((l) => l.code === I18N.lang);
+  return `<div class="lang-pick" data-no-i18n>
+    <button type="button" class="lang-btn" aria-haspopup="true" aria-expanded="false" title="${esc(I18N.t('Забон'))}">${icon('globe', 18)}<span>${cur.short}</span>${icon('chevronDown', 14, 'chev')}</button>
+    <div class="lang-menu" role="menu">${I18N.LANGS.map((l) => `<button type="button" role="menuitemradio" aria-checked="${l.code === cur.code}" data-lang="${l.code}" class="${l.code === cur.code ? 'on' : ''}"><span class="code">${l.short}</span><span class="nm">${l.name}</span>${l.code === cur.code ? icon('check', 16) : ''}</button>`).join('')}</div>
+  </div>`;
+}
+document.addEventListener('click', (e) => {
+  const pick = document.querySelector('.lang-pick');
+  if (!pick) return;
+  const btn = e.target.closest('.lang-btn'), opt = e.target.closest('[data-lang]'), opener = e.target.closest('[data-lang-open]');
+  if (opt) return I18N.setLang(opt.dataset.lang);
+  const open = btn ? !pick.classList.contains('open') : !!opener;
+  if (opener) window.scrollTo({ top: 0, behavior: 'smooth' });
+  pick.classList.toggle('open', open);
+  pick.querySelector('.lang-btn').setAttribute('aria-expanded', open);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelector('.lang-pick.open')?.classList.remove('open'); });
+
 async function renderLayout(opts = {}) {
   await loadMe();
   const here = location.pathname.split('/').pop() || 'index.html';
@@ -293,6 +317,7 @@ async function renderLayout(opts = {}) {
         ${icon('search', 18)}<input name="q" type="search" placeholder="Ҷустуҷӯ..." value="${esc(qs('q') || '')}" aria-label="Ҷустуҷӯ">
       </form>
       <div class="head-actions">
+        ${langPicker()}
         <a class="head-btn" href="wishlist.html" title="Дилхоҳ">${icon('heart', 22)}<span class="badge-dot" data-badge="wish"></span></a>
         <a class="head-btn hide-m" href="cart.html" title="Сабад">${icon('cart', 22)}<span class="badge-dot" data-badge="cart"></span></a>
         ${ME ? `<a href="account.html" class="avatar" title="${esc(ME.name)}">${initial(ME.name)}</a>`

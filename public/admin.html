@@ -8,8 +8,8 @@
   <title>Панели идора — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796312650">
-  <link rel="stylesheet" href="css/admin.css?v=1796312650">
+  <link rel="stylesheet" href="css/style.css?v=1796313407">
+  <link rel="stylesheet" href="css/admin.css?v=1796313407">
 </head>
 <body class="adm">
   <aside class="adm-side" id="side" aria-label="Менюи админ"></aside>
@@ -44,10 +44,7 @@
         <div class="field"><label>Нархи кӯҳна <small>худкор</small></label><input name="old_price" type="number" min="0" step="1" title="Агар нархро кам кунед, нархи пешина худкор хат мехӯрад; агар зиёд кунед — тоза мешавад"></div>
         <div class="field"><label>Дар анбор</label><input name="stock" type="number" min="0" value="0"></div>
       </div>
-      <div class="grid-2">
-        <div class="field"><label>Рейтинг (0–5)</label><input name="rating" type="number" min="0" max="5" step="0.1" value="4.5"></div>
-        <div class="field"><label>Шумораи шарҳҳо</label><input name="reviews" type="number" min="0" value="0"></div>
-      </div>
+      <input type="hidden" name="rating"><input type="hidden" name="reviews">
       <div class="field">
         <label>Расм</label>
         <div class="img-preview">
@@ -94,7 +91,7 @@
     </div>
   </div>
 
-  <script src="js/common.js?v=1796312650"></script>
+  <script src="js/common.js?v=1796313407"></script>
   <script>
     const panel = $('#panel');
     const modal = $('#modal');
@@ -401,13 +398,12 @@
       list = [...list].sort(sorters[st.sort] || sorters.new);
       const { rows, pages } = paginate(list, st);
       $('#tbl-products').innerHTML = list.length ? `<div class="dt-wrap"><table class="dt">
-        <thead><tr><th>Маҳсулот</th><th class="hide-sm">Категория</th><th>Нарх</th><th>Анбор</th><th class="hide-sm">Рейтинг</th><th></th></tr></thead>
+        <thead><tr><th>Маҳсулот</th><th class="hide-sm">Категория</th><th>Нарх</th><th>Анбор</th><th></th></tr></thead>
         <tbody>${rows.map((p) => `<tr>
           <td><div class="cell"><img class="pthumb" src="${phoneImg(p)}" alt="" loading="lazy"><div><b title="${esc(p.name)}">${esc(p.name)}</b><span class="sub">${esc([p.brand, p.ram, p.storage].filter(Boolean).join(' · '))}</span></div></div></td>
           <td class="hide-sm">${p.category_name ? `<span class="tag">${icon(p.category_icon, 14)} ${esc(p.category_name)}</span>` : '<span class="sub">—</span>'}</td>
           <td class="num"><b>${money(p.price)}</b>${p.old_price > p.price ? `<span class="sub"><s>${money(p.old_price)}</s> · −${Math.round((1 - p.price / p.old_price) * 100)}%</span>` : ''}</td>
           <td>${stockBadge(p.stock)}</td>
-          <td class="hide-sm"><span class="rate">${icon('star', 14)} ${Number(p.rating || 0).toFixed(1)}</span><span class="sub">${p.reviews || 0} шарҳ</span></td>
           <td>${acts(`data-edit="${p.id}"`, `data-delp="${p.id}"`)}</td></tr>`).join('')}</tbody></table></div>${pager('products', st, list.length, pages)}`
         : emptyBox('search', 'Чизе ёфт нашуд', 'Филтрҳоро иваз кунед ё ҷустуҷӯро тоза намоед.', `<button class="btn btn-outline btn-sm" data-reset="products">${icon('refresh', 16)} Тоза кардани филтрҳо</button>`);
     }
