@@ -209,18 +209,21 @@ app.post('/api/orders/:id/cancel', auth, wrap(async (req, res) => {
   const o = await db.get('SELECT * FROM orders WHERE id=? AND user_id=?', Number(req.params.id) || 0, req.user.id);
   if (!o) return res.status(404).json({ error: 'Фармоиш ёфт нашуд' });
   if (o.status !== 'new') return res.status(400).json({ error: 'Танҳо фармоиши навро бекор кардан мумкин' });
-  await cancelOrder(o.id);
+  const done = await cancelOrder(o.id);
   res.json({ ok: true });
+  if (done) tg.notifyCancel(o.id, 'customer').catch((e) => console.error('Telegram:', e.message));
 }));
 
-// Бекор кардан: маҳсулот ба анбор бармегардад (як транзаксия)
+// Бекор кардан: маҳсулот ба анбор бармегардад (як транзаксия).
+// true — агар ҳамин даъват фармоишро бекор кард (то огоҳӣ ду бор наравад)
 function cancelOrder(id) {
   return db.tx(async (tx) => {
     const o = await tx.get('SELECT status FROM orders WHERE id=?', id);
-    if (!o || o.status === 'cancelled') return;
+    if (!o || o.status === 'cancelled') return false;
     for (const it of await tx.all('SELECT * FROM order_items WHERE order_id=?', id))
       if (it.product_id) await tx.run('UPDATE products SET stock = stock + ? WHERE id=?', it.qty, it.product_id);
     await tx.run("UPDATE orders SET status='cancelled' WHERE id=?", id);
+    return true;
   });
 }
 
@@ -359,11 +362,13 @@ app.put('/api/admin/orders/:id', auth, admin, wrap(async (req, res) => {
   }
   if (Object.keys(f).length)
     await db.run(`UPDATE orders SET ${Object.keys(f).map((k) => k + '=?').join(',')} WHERE id=?`, ...Object.values(f), o.id);
+  let cancelled = false;
   if (changeStatus) {
-    if (status === 'cancelled') await cancelOrder(o.id);
+    if (status === 'cancelled') cancelled = await cancelOrder(o.id);
     else await db.run('UPDATE orders SET status=? WHERE id=?', status, o.id);
   }
   res.json({ ok: true });
+  if (cancelled) tg.notifyCancel(o.id, 'admin').catch((e) => console.error('Telegram:', e.message));
 }));
 
 app.delete('/api/admin/orders/:id', auth, admin, wrap(async (req, res) => {

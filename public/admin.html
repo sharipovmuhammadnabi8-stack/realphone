@@ -105,7 +105,7 @@
       orders: ['package', 'Фармоишҳо', 'Идораи фармоишҳои муштариён'],
       users: ['users', 'Корбарон', 'Ҳисобҳои сабтшуда ва нақшҳо'],
       messages: ['message', 'Паёмҳо', 'Паёмҳо аз саҳифаи «Тамос»'],
-      telegram: ['send', 'Telegram', 'Огоҳӣ дар бораи фармоишҳои нав ба телефони шумо'],
+      telegram: ['send', 'Telegram', 'Огоҳӣ дар бораи фармоишҳои нав ва бекоршуда ба телефони шумо'],
     };
     let tab = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard';
     let products = [], categories = [], orders = [], users = [], messages = [];
@@ -404,7 +404,7 @@
           <div class="tg-bot"><span class="tg-ava">${icon('send', 22)}</span>
             <div><b>${esc(t.bot.name)}</b><a href="https://t.me/${esc(t.bot.username)}" target="_blank" rel="noopener">@${esc(t.bot.username)}</a></div>
             <span class="pill ${on ? 'green' : 'gray'}">${on ? icon('check', 12) + ' Фаъол' : 'Пайваст нест'}</span></div>
-          <p class="tg-lead">Ҳар фармоиши нав дар як лаҳза ба Telegram меояд: мизоҷ, телефон, суроға, маҳсулот ва маблағ.</p>
+          <p class="tg-lead">Ҳар фармоиши нав дар як лаҳза ба Telegram меояд: мизоҷ, телефон, суроға, маҳсулот ва маблағ. Агар фармоиш бекор шавад — ин ҳам фавран хабар дода мешавад.</p>
           <h4 class="tg-h">Чатҳои пайвастшуда <span class="pill gray">${chats.length}</span></h4>
           ${on ? `<ul class="tg-chats">${chats.map((c) => `<li><span class="uav" style="background:${avColor(c.chat_id)}">${initial(c.name)}</span>
               <div><b>${esc(c.name)}</b><span class="sub">аз ${shortDate(c.created_at)}</span></div>
@@ -430,7 +430,7 @@
           <div class="steps3">
             ${stepCard(1, 'send', 'blue', 'Тугмаро пахш кунед', 'Telegram кушода мешавад ва чати боти мағоза пайдо мешавад.')}
             ${stepCard(2, 'check', 'green', '«Start»-ро пахш кунед', 'Бот фавран ҷавоб медиҳад: «RealPhone пайваст шуд».')}
-            ${stepCard(3, 'package', 'amber', 'Фармоишҳо меоянд', 'Ҳар фармоиши нав ҳам ба Telegram, ҳам ба ин панел бо садо меояд.')}
+            ${stepCard(3, 'package', 'amber', 'Фармоишҳо меоянд', 'Ҳар фармоиши нав ҳам ба Telegram, ҳам ба ин панел бо садо меояд. Бекоршавӣ ҳам ба Telegram хабар дода мешавад.')}
           </div>`;
       },
     };

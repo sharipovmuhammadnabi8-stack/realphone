@@ -214,15 +214,42 @@ function orderText(o, items) {
   return lines.join('\n');
 }
 
-// Фармоиши нав → ба ҳамаи чатҳо. Хато фармоишро вайрон намекунад — танҳо дар лог.
-async function notifyOrder(orderId) {
-  if (!TOKEN) return;
-  if (!(await db.get('SELECT 1 AS x FROM tg_chats LIMIT 1'))) return;
-  const o = await db.get(`SELECT o.*, u.name AS user_name, u.email AS user_email
-                          FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = ?`, orderId);
-  if (!o) return;
-  const items = await db.all('SELECT name, price, qty FROM order_items WHERE order_id = ? ORDER BY id', orderId);
-  await broadcast(orderText(o, items), 4); // то 4 кӯшиш (~17 сония), то огоҳӣ гум нашавад
+// by: 'customer' — мизоҷ худаш бекор кард, 'admin' — дар панели админ
+function cancelText(o, items, by) {
+  const shown = items.slice(0, 10);
+  const lines = [
+    `❌ <b>Фармоиши №${o.id} бекор шуд</b>`,
+    ...(by === 'customer' ? ['Мизоҷ фармоишро худаш бекор кард.'] : by === 'admin' ? ['Дар панели админ бекор карда шуд.'] : []),
+    '',
+    `👤 ${escHtml(cut(o.customer_name || o.user_name || '—', 80))}`,
+    `📞 ${escHtml(cut(o.phone, 40))}`,
+  ];
+  for (const i of shown) lines.push(`• ${escHtml(cut(i.name, 120))} × ${i.qty}`);
+  if (items.length > shown.length) lines.push(`… ва боз ${items.length - shown.length} маҳсулот`);
+  lines.push(`💰 ${money(o.total)}`, '', '↩️ Маҳсулот ба анбор баргардонида шуд.');
+  if (BASE_URL) lines.push('', `🔗 ${escHtml(BASE_URL)}/admin.html#orders`);
+  return lines.join('\n');
 }
 
-module.exports = { enabled: !!TOKEN, start, status, newLink, checkLink, removeChat, sendTest, notifyOrder, orderText };
+async function loadOrder(orderId) {
+  if (!TOKEN) return null;
+  if (!(await db.get('SELECT 1 AS x FROM tg_chats LIMIT 1'))) return null;
+  const o = await db.get(`SELECT o.*, u.name AS user_name, u.email AS user_email
+                          FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = ?`, orderId);
+  if (!o) return null;
+  return { o, items: await db.all('SELECT name, price, qty FROM order_items WHERE order_id = ? ORDER BY id', orderId) };
+}
+
+// Фармоиши нав → ба ҳамаи чатҳо. Хато фармоишро вайрон намекунад — танҳо дар лог.
+async function notifyOrder(orderId) {
+  const r = await loadOrder(orderId);
+  if (r) await broadcast(orderText(r.o, r.items), 4); // то 4 кӯшиш (~17 сония), то огоҳӣ гум нашавад
+}
+
+// Фармоиш бекор шуд → ба ҳамаи чатҳо
+async function notifyCancel(orderId, by) {
+  const r = await loadOrder(orderId);
+  if (r) await broadcast(cancelText(r.o, r.items, by), 4);
+}
+
+module.exports = { enabled: !!TOKEN, start, status, newLink, checkLink, removeChat, sendTest, notifyOrder, notifyCancel, orderText, cancelText };
