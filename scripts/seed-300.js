@@ -52,7 +52,7 @@ const DESC = {
     if (have.has(name)) continue;
     const price = r100(v.price * (1 + 0.12 * v.step));
     const tier = price >= 9000 ? 'flag' : price >= 3500 ? 'mid' : 'low';
-    const catId = cats[{ flag: 'Флагманҳо', mid: 'Миёна', low: 'Арзон' }[tier]] ?? null;
+    const catId = cats[{ flag: 'Қимат', mid: 'Миёна', low: 'Арзон' }[tier]] ?? null;
     const old = rnd() < 0.3 ? r100(price * (1.05 + rnd() * 0.15)) : null;
     const rating = Math.round((4 + rnd() * 0.9) * 10) / 10;
     const reviews = Math.floor(rnd() * 240);

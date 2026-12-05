@@ -7,8 +7,8 @@
   <title>RealPhone — Смартфонҳои аслӣ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="js/i18n.js?v=1796491622"></script>
-  <link rel="stylesheet" href="css/style.css?v=1796491622">
+  <script src="js/i18n.js?v=1796492180"></script>
+  <link rel="stylesheet" href="css/style.css?v=1796492180">
 </head>
 <body>
   <div id="header"></div>
@@ -46,7 +46,7 @@
   </main>
   <div id="footer"></div>
 
-  <script src="js/common.js?v=1796491622"></script>
+  <script src="js/common.js?v=1796492180"></script>
   <script>
     // Хизматҳо
     $('#services').innerHTML = [['truck', 'Расонидани ройгон', 'Дар ҳамон рӯз дар шаҳр'], ['headset', 'Дастгирии 24/7', 'Чати зинда ва телефон'],
@@ -176,10 +176,10 @@
       const usedIphones = all.filter((p) => p.condition === 'used' && p.brand === 'Apple').slice(0, 8);
       if (usedIphones.length) { $('#usedIphones').innerHTML = usedIphones.map((p) => productCard(p)).join(''); $('#usedSec').hidden = false; }
 
-      // «Флагманҳо» дар асосӣ нест — ба ҷояш «Телефонҳои нав» (ҷуфти «Б/У»); категорияаш дар каталог мемонад
+      // Категорияи «Қимат» (собиқ «Флагманҳо») дар асосӣ нест — ба ҷояш «Телефонҳои нав» (ҷуфти «Б/У»); дар каталог мемонад
       $('#chips').innerHTML = `<a class="chip active" href="shop.html?sale=1">${icon('flame', 16)} Тахфифҳо</a>`
         + `<a class="chip" href="shop.html?condition=new">${icon('sparkle', 16)} Телефонҳои нав</a>`
-        + cats.filter((c) => c.name !== 'Флагманҳо').map((c) => `<a class="chip" href="shop.html?category=${c.id}">${esc(c.name)}</a>`).join('')
+        + cats.filter((c) => c.name !== 'Қимат').map((c) => `<a class="chip" href="shop.html?category=${c.id}">${esc(c.name)}</a>`).join('')
         + `<a class="chip" href="shop.html?condition=used">${icon('refresh', 16)} Истифодашуда (Б/У)</a>`;
     }
     main().catch((e) => toast(e.message, true));

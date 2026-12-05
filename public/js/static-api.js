@@ -10,7 +10,7 @@ const StaticAPI = (() => {
   const now = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
 
   const SEED_CATEGORIES = [
-    { id: 1, name: 'Флагманҳо', icon: 'star', sort: 1 },
+    { id: 1, name: 'Қимат', icon: 'star', sort: 1 },
     { id: 2, name: 'Миёна', icon: 'phone', sort: 2 },
     { id: 3, name: 'Арзон', icon: 'wallet', sort: 3 },
   ];

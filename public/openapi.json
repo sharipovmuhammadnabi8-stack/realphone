@@ -103,7 +103,7 @@
           },
           "name": {
             "type": "string",
-            "example": "Флагманҳо"
+            "example": "Қимат"
           },
           "icon": {
             "type": "string",

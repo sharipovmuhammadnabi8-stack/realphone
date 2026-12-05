@@ -46,7 +46,7 @@ const DESC = {
   const rows = [];
   for (const v of list) {
     if (have.has(v.name)) continue;
-    const catId = cats[v.price >= 9000 ? 'Флагманҳо' : v.price >= 3500 ? 'Миёна' : 'Арзон'] ?? null;
+    const catId = cats[v.price >= 9000 ? 'Қимат' : v.price >= 3500 ? 'Миёна' : 'Арзон'] ?? null;
     rows.push([`INSERT INTO products (name,brand,category_id,price,old_price,stock,image,description,screen,cpu,ram,storage,camera,battery,rating,reviews,condition)
                 VALUES (?,?,?,?,NULL,?,?,?,?,?,?,?,?,?,?,?,'used')`,
       v.name, v.brand, catId, v.price, 1 + Math.floor(rnd() * 3), v.img ? `/img/phones/${v.img}.jpg` : '',

@@ -185,7 +185,7 @@ CREATE TABLE IF NOT EXISTS settings (
 
   // Категорияҳои аввалин
   if ((await db.get('SELECT COUNT(*) AS c FROM categories')).c === 0) {
-    await db.batch([['Флагманҳо', 'star', 1], ['Миёна', 'phone', 2], ['Арзон', 'wallet', 3]]
+    await db.batch([['Қимат', 'star', 1], ['Миёна', 'phone', 2], ['Арзон', 'wallet', 3]]
       .map((c) => ['INSERT INTO categories (name,icon,sort) VALUES (?,?,?)', ...c]));
   }
 
@@ -224,13 +224,13 @@ CREATE TABLE IF NOT EXISTS settings (
 
   // Расмҳо, категорияҳо ва рейтинги телефонҳои намунавӣ (танҳо агар холӣ бошанд)
   const SEED_EXTRA = {
-    'iPhone 16 Pro': ['/img/phones/iphone-16-pro.jpg', 'Флагманҳо', 4.9, 128],
+    'iPhone 16 Pro': ['/img/phones/iphone-16-pro.jpg', 'Қимат', 4.9, 128],
     'iPhone 15': ['/img/phones/iphone-15.jpg', 'Миёна', 4.7, 96],
-    'Galaxy S24 Ultra': ['/img/phones/galaxy-s24-ultra.jpg', 'Флагманҳо', 4.8, 88],
+    'Galaxy S24 Ultra': ['/img/phones/galaxy-s24-ultra.jpg', 'Қимат', 4.8, 88],
     'Galaxy A55': ['/img/phones/galaxy-a55.jpg', 'Миёна', 4.5, 64],
     'Redmi Note 13 Pro': ['/img/phones/redmi-note-13-pro.jpg', 'Арзон', 4.6, 152],
-    'Xiaomi 14': ['/img/phones/xiaomi-14.jpg', 'Флагманҳо', 4.7, 41],
-    'Pixel 9': ['/img/phones/pixel-9.jpg', 'Флагманҳо', 4.6, 37],
+    'Xiaomi 14': ['/img/phones/xiaomi-14.jpg', 'Қимат', 4.7, 41],
+    'Pixel 9': ['/img/phones/pixel-9.jpg', 'Қимат', 4.6, 37],
     'Honor 200': ['', 'Миёна', 4.4, 29],
   };
   const fix = [];
