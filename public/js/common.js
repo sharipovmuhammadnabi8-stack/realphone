@@ -85,7 +85,7 @@ const heartIcon = (on, size = 18) => on
 
 // ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
-if (STATIC) document.write('<script src="js/static-api.js?v=1796491040"><\/script>');
+if (STATIC) document.write('<script src="js/static-api.js?v=1796491207"><\/script>');
 
 // ---------- Ёрирасонҳо ----------
 async function api(url, opts = {}) {
@@ -488,7 +488,7 @@ async function logout() {
   location.href = 'index.html';
 }
 
-const LOGO = `<a href="index.html" class="logo"><span class="logo-mark">${icon('phone', 17)}</span><span>Real<b>Phone</b></span></a>`;
+const LOGO = `<a href="index.html" class="logo notranslate" translate="no"><span class="logo-mark">${icon('phone', 17)}</span><span>Real<b>Phone</b></span></a>`;
 
 // ---------- Header, менюи поёнӣ ва footer ----------
 // Интихоби забон дар header
@@ -523,7 +523,7 @@ async function renderLayout(opts = {}) {
     <header class="header"><div class="container">
       ${LOGO}
       <nav class="nav-links" aria-label="Менюи асосӣ">
-        ${navLink('index.html', 'Асосӣ')}${navLink('shop.html', 'Каталог')}${navLink('contact.html', 'Тамос')}${navLink('about.html', 'Дар бораи мо')}
+        ${navLink('index.html', 'Асосӣ')}${navLink('shop.html', 'Категорияҳо')}${navLink('contact.html', 'Тамос')}${navLink('about.html', 'Дар бораи мо')}
       </nav>
       <form class="search" action="shop.html" role="search">
         ${icon('search', 18)}<input name="q" type="search" placeholder="Ҷустуҷӯ..." value="${esc(qs('q') || '')}" aria-label="Ҷустуҷӯ">
@@ -544,7 +544,7 @@ async function renderLayout(opts = {}) {
     document.body.insertAdjacentHTML('beforeend', `
       <nav class="tabbar" aria-label="Менюи поёнӣ">
         ${tab('index.html', 'Асосӣ', 'home')}
-        ${tab('shop.html', 'Каталог', 'compass', '', ['shop.html', 'product.html'])}
+        ${tab('shop.html', 'Категорияҳо', 'compass', '', ['shop.html', 'product.html'])}
         ${tab('cart.html', 'Сабад', 'cart', '<span class="badge-dot" data-badge="cart"></span>', ['cart.html', 'checkout.html'])}
         ${tab('wishlist.html', 'Дилхоҳ', 'heart')}
         ${tab(accountHref, 'Ҳисоб', 'user', '', ['account.html', 'login.html', 'register.html'])}
@@ -557,14 +557,14 @@ async function renderLayout(opts = {}) {
     <footer class="footer"><div class="container">
       <div class="footer-grid">
         <div>
-          ${LOGO.replace('class="logo"', 'class="logo" style="font-size:22px"')}
+          ${LOGO.replace('<a ', '<a style="font-size:22px" ')}
           <p>Барои фармоиши аввал аз телефон 10% тахфиф гиред — ба почта обуна шавед.</p>
           <form class="subscribe" id="subForm"><input type="email" required placeholder="Email-и шумо" aria-label="Email"><button aria-label="Обуна">${icon('send', 18)}</button></form>
         </div>
         <div><h4>Дастгирӣ</h4>
           <span>Душанбе, хиёбони Рӯдакӣ 1</span><span>info@realphone.tj</span><span>+992 00 000 0000</span></div>
         <div><h4>Пайвандҳо</h4>
-          <a href="shop.html">Каталог</a><a href="contact.html">Тамос</a><a href="about.html">Дар бораи мо</a><a href="api-docs.html">API (Swagger)</a></div>
+          <a href="shop.html">Категорияҳо</a><a href="contact.html">Тамос</a><a href="about.html">Дар бораи мо</a><a href="api-docs.html">API (Swagger)</a></div>
         <div class="f-hours"><h4>Ҳисоб</h4>
           <a href="${accountHref}">Ҳисоби ман</a><a href="cart.html">Сабад</a><a href="wishlist.html">Дилхоҳ</a><a href="shop.html">Харид</a></div>
       </div>
