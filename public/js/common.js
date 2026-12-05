@@ -85,7 +85,7 @@ const heartIcon = (on, size = 18) => on
 
 // ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
-if (STATIC) document.write('<script src="js/static-api.js?v=1796473925"><\/script>');
+if (STATIC) document.write('<script src="js/static-api.js?v=1796474707"><\/script>');
 
 // ---------- Ёрирасонҳо ----------
 async function api(url, opts = {}) {
@@ -123,12 +123,70 @@ function checkPhone(s) {
     if (!TJ_CODES.has(n.slice(0, 2))) return { error: `Дар Тоҷикистон рамзи «${n.slice(0, 2)}» нест — рақамро санҷед` };
     return { phone: '+' + d };
   }
-  if (d.length < 10 || d.length > 15 || d[0] === '0') return { error: PHONE_BAD };
-  return { phone: '+' + d };
+  return { error: 'Танҳо рақамҳои Тоҷикистон (+992) қабул мешаванд' };
 }
 
 const normPhone = (s) => checkPhone(s).phone || null;
 const prettyPhone = (p) => (/^\+992\d{9}$/.test(p || '') ? `+992 ${p.slice(4, 6)} ${p.slice(6, 9)} ${p.slice(9)}` : p || '');
+
+// ---------- Майдони телефон (ҳар input[type=tel]): «+992 » + танҳо 9 рақам, худкор: 93 123 4567 ----------
+// Ҳарф, аломат ва рақами 10-ум навишта намешаванд; ҳангоми гузоштан (paste) «+992» ва ҳар чизи дигар тоза мешавад.
+const TEL = 'input[type="tel"]';
+const TEL_PREFIX = '+992 ';
+function phoneDigits(v) {
+  const s = String(v ?? '').replace(/\+\s*9\s*9\s*2/, ''); // «+992»-и намоён (як бор)
+  let d = s.replace(/\D/g, '');
+  if (d.length > 9 && d.startsWith('00992')) d = d.slice(5);
+  else if (d.length > 9 && d.startsWith('992')) d = d.slice(3);
+  return d.slice(0, 9);
+}
+function fmtPhoneInput(v) {
+  const d = phoneDigits(v);
+  return d ? TEL_PREFIX + [d.slice(0, 2), d.slice(2, 5), d.slice(5, 9)].filter(Boolean).join(' ') : '';
+}
+const isTel = (el) => el && el.matches && el.matches(TEL);
+const caretToEnd = (el) => { try { const n = el.value.length; el.setSelectionRange(n, n); } catch {} };
+// Курсор набояд дар дохили «+992 » бошад
+const keepCaret = (el) => {
+  try {
+    if (el.value.startsWith(TEL_PREFIX) && el.selectionStart === el.selectionEnd && el.selectionStart < TEL_PREFIX.length)
+      el.setSelectionRange(TEL_PREFIX.length, TEL_PREFIX.length);
+  } catch {}
+};
+document.addEventListener('focusin', (e) => {
+  const el = e.target;
+  if (!isTel(el)) return;
+  el.inputMode = 'numeric';
+  if (!el.placeholder || el.placeholder.includes('...')) el.placeholder = '+992 93 123 4567';
+  if (!phoneDigits(el.value)) { el.value = TEL_PREFIX; requestAnimationFrame(() => caretToEnd(el)); }
+  else if (fmtPhoneInput(el.value) !== el.value) el.value = fmtPhoneInput(el.value);
+});
+document.addEventListener('focusout', (e) => {
+  const el = e.target;
+  if (isTel(el) && !phoneDigits(el.value) && el.value) { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); }
+});
+['click', 'keyup'].forEach((t) => document.addEventListener(t, (e) => { if (isTel(e.target)) keepCaret(e.target); }));
+document.addEventListener('beforeinput', (e) => {
+  const el = e.target;
+  // Як аломат аз клавиатура; матни дарозтар (пешниҳоди клавиатура, paste) — дар «input» тоза мешавад
+  if (!isTel(el) || e.inputType !== 'insertText' || !e.data || e.data.length !== 1) return;
+  if (/\D/.test(e.data)) { e.preventDefault(); return; }                       // танҳо рақам
+  if (el.selectionStart === el.selectionEnd && phoneDigits(el.value).length >= 9) e.preventDefault(); // на зиёда аз 9
+});
+// Ҳар тағйир (навиштан, paste, autofill): тоза ва формат мекунем — пеш аз дигар коркардҳо (capture)
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!isTel(el)) return;
+  const raw = el.value, pos = el.selectionStart ?? raw.length;
+  const d = phoneDigits(raw);
+  const out = d ? fmtPhoneInput(d) : (document.activeElement === el ? TEL_PREFIX : '');
+  if (out === raw) return;
+  const before = Math.min(d.length, phoneDigits(raw.slice(0, pos)).length); // рақамҳо пеш аз курсор
+  el.value = out;
+  let i = Math.min(TEL_PREFIX.length, out.length);
+  for (let c = 0; i < out.length && c < before; i++) if (/\d/.test(out[i])) c++;
+  try { el.setSelectionRange(i, i); } catch {}
+}, true);
 
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>

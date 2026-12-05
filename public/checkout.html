@@ -7,15 +7,15 @@
   <title>Расмиёти фармоиш — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="js/i18n.js?v=1796473925"></script>
-  <link rel="stylesheet" href="css/style.css?v=1796473925">
+  <script src="js/i18n.js?v=1796474707"></script>
+  <link rel="stylesheet" href="css/style.css?v=1796474707">
 </head>
 <body>
   <div id="header"></div>
   <main class="container" id="main"></main>
   <div id="footer"></div>
 
-  <script src="js/common.js?v=1796473925"></script>
+  <script src="js/common.js?v=1796474707"></script>
   <script>
     const main = $('#main');
     const steps = (n) => `<div class="steps">${['Сабад', 'Маълумот', 'Пардохт'].map((l, i) =>
@@ -45,7 +45,7 @@
               <div class="field"><label>Кӯча ва хона *</label><input name="street" required placeholder="хиёбони Рӯдакӣ 25" value="${esc(draft.street ?? (saved.street || ''))}"></div>
               <div class="field"><label>Хонадон, ошёна <small>ихтиёрӣ</small></label><input name="apt" placeholder="Хонаи 12, ошёнаи 3" value="${esc(draft.apt ?? (saved.apt || ''))}"></div>
               <div class="field"><label>Шаҳр *</label><input name="city" required value="${esc(draft.city ?? (saved.city || 'Душанбе'))}"></div>
-              <div class="field"><label>Телефон *</label><input name="phone" id="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+992 93 123 4567" value="${esc(startPhone(draft.phone ?? (saved.phone || ME.phone)))}"><div id="phoneNote"></div></div>
+              <div class="field"><label>Телефон *</label><input name="phone" id="phone" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="+992 93 123 4567" value="${esc(startPhone(draft.phone ?? (saved.phone || ME.phone)))}"><div id="phoneNote"></div></div>
               <div class="field"><label>Email</label><input value="${esc(ME.email)}" disabled></div>
               <div class="field"><label>Эзоҳ <small>ихтиёрӣ</small></label><textarea name="note" rows="2" placeholder="Масалан: пеш аз омадан занг занед">${esc(draft.note || '')}</textarea></div>
               <label class="check"><input type="checkbox" name="save" ${saved.first ? 'checked' : ''}> Ин маълумотро барои дафъаи оянда нигоҳ доред</label>
@@ -139,7 +139,7 @@
     function startPhone(v) {
       const p = normPhone(v);
       if (PV.required && PV.verified.length && !(p && PV.verified.includes(p))) return prettyPhone(PV.verified[0]);
-      return p ? prettyPhone(p) : (v || '');
+      return p ? prettyPhone(p) : fmtPhoneInput(v); // рақами кӯҳнаи нодуруст ҳам тоза мешавад (танҳо рақам, то 9)
     }
 
     function phoneState() {

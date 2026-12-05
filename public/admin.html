@@ -8,8 +8,8 @@
   <title>Панели идора — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796473925">
-  <link rel="stylesheet" href="css/admin.css?v=1796473925">
+  <link rel="stylesheet" href="css/style.css?v=1796474707">
+  <link rel="stylesheet" href="css/admin.css?v=1796474707">
 </head>
 <body class="adm">
   <aside class="adm-side" id="side" aria-label="Менюи админ"></aside>
@@ -92,7 +92,7 @@
     </div>
   </div>
 
-  <script src="js/common.js?v=1796473925"></script>
+  <script src="js/common.js?v=1796474707"></script>
   <script>
     const panel = $('#panel');
     const modal = $('#modal');
@@ -632,7 +632,7 @@
           ${o.discount ? `<div style="font-weight:500;background:#fff"><span>Купон ${esc(o.coupon)}</span><span style="color:var(--success)">−${money(o.discount)}</span></div>` : ''}
           <div><span>Ҳамагӣ</span><span class="num">${money(o.total)}</span></div></div>
         ${fld('Номи мизоҷ', 'customer_name', o.customer_name || o.user_name)}
-        <div class="grid-2">${fld('Телефон *', 'phone', o.phone, 'required')}
+        <div class="grid-2">${fld('Телефон *', 'phone', o.phone, 'required type="tel"')}
           ${sel('Пардохт', 'payment', [['cash', 'Нақд'], ['card', 'Корт']], o.payment)}</div>
         ${fld('Суроға *', 'address', o.address, 'required')}
         ${fld('Эзоҳ', 'note', o.note)}

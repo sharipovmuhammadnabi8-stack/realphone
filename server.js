@@ -36,7 +36,9 @@ const httpError = (status, message) => Object.assign(new Error(message), { statu
 // Рақам: холӣ → ''; ҳамон рақами пешина (масалан, кӯҳна) → бетағйир; дигар → бояд дуруст бошад
 function phoneField(v, current) {
   const s = String(v ?? '').trim();
-  if (!s || (current != null && s === current)) return s.slice(0, 30);
+  const bare = (x) => String(x ?? '').replace(/[^\d+]/g, '');
+  if (!s || bare(s) === '+992') return '';                              // танҳо «+992» — холӣ
+  if (current != null && bare(s) === bare(current)) return current;     // ҳамон рақами пешина
   const c = checkPhone(s);
   if (c.error) throw httpError(400, c.error);
   return c.phone;
