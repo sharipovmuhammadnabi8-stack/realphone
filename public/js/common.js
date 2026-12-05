@@ -86,7 +86,7 @@ const heartIcon = (on, size = 18) => on
 
 // ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
-if (STATIC) document.write('<script src="js/static-api.js?v=1796492180"><\/script>');
+if (STATIC) document.write('<script src="js/static-api.js?v=1796493420"><\/script>');
 
 // ---------- Ёрирасонҳо ----------
 async function api(url, opts = {}) {
@@ -576,7 +576,21 @@ async function renderLayout(opts = {}) {
   if (sf) sf.onsubmit = (e) => { e.preventDefault(); sf.reset(); toast('Ташаккур! Шумо обуна шудед'); };
 
   updateBadges();
+  initAI();
   return ME;
+}
+
+// AI-ёрдамчӣ: агар дар сервер фаъол бошад (калиди Claude ҳаст) — тугмаи «Пурсед аз AI» пайдо мешавад
+let aiInit = false;
+function initAI() {
+  if (STATIC || aiInit) return;
+  aiInit = true;
+  api('/api/ai/status').then((s) => {
+    if (!s.enabled) return;
+    const sc = document.createElement('script');
+    sc.src = 'js/ai-chat.js?v=1796493420';
+    document.body.append(sc);
+  }).catch(() => {});
 }
 
 // Кнопкаи «нишон додани парол»

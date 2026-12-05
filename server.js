@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const db = require('./db');
 const tg = require('./telegram');
 const { checkPhone } = require('./phone');
+const ai = require('./ai');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -509,6 +510,36 @@ app.delete('/api/admin/messages/:id', auth, admin, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// ---------- AI-ёрдамчӣ (Claude) ----------
+app.get('/api/ai/status', wrap(async (req, res) => res.json({ enabled: await ai.enabled() })));
+
+// Ҷавоб бо stream: ҳар сатр як JSON — {"d":"порчаи матн"} … {"done":true} ё {"error":"..."}
+app.post('/api/ai/chat', wrap(async (req, res) => {
+  if (!(await ai.enabled())) throw httpError(503, 'Ёрдамчӣ ҳоло хомӯш аст');
+  const messages = ai.cleanMessages(req.body && req.body.messages);
+  if (!messages) throw httpError(400, 'Саволро нависед');
+  const busy = ai.limit(req.ip);
+  if (busy) throw httpError(429, busy);
+  // Агар мизоҷ ворид шуда бошад — AI фармоишҳои ӯро мебинад
+  let user = null;
+  try { const { id } = jwt.verify(req.cookies.token || '', SECRET); user = await db.get('SELECT id, name FROM users WHERE id=?', id); } catch {}
+
+  res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
+  res.flushHeaders();
+  const send = (o) => { if (!res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
+  const stop = new AbortController();
+  res.on('close', () => { if (!res.writableEnded) stop.abort(); }); // мизоҷ чатро пӯшид — ҷавобро қатъ мекунем
+  try {
+    const lang = ['tg', 'ru', 'en', 'uz'].includes(req.body.lang) ? req.body.lang : 'tg';
+    const { stop: why } = await ai.reply({ messages, user, lang }, (d) => send({ d }), stop.signal);
+    if (why === 'refusal') send({ d: '\n\nБубахшед, ба ин савол ҷавоб дода наметавонам. Дар бораи телефонҳо ва харид бо хурсандӣ кумак мекунам!' });
+    send({ done: true });
+  } catch (e) {
+    if (!stop.signal.aborted) { console.error('[AI]', e.constructor.name, e.message); send({ error: ai.errorText(e) }); }
+  }
+  res.end();
+}));
+
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ёфт нашуд' }));
 
 // Хатои multer (масалан, файли калон) → JSON
@@ -522,5 +553,6 @@ db.ready
   .then(() => app.listen(PORT, () => {
     console.log(`RealPhone кор мекунад: http://localhost:${PORT}`);
     if (tg.enabled) tg.start(); // агар пайванди Telegram интизори «Start» бошад — гӯш карданро идома медиҳем
+    ai.enabled(); // AI-ёрдамчӣ: калидро месанҷад ва дар лог менависад (фаъол / хомӯш)
   }))
   .catch((e) => { console.error('Базаро кушода нашуд:', e); process.exit(1); });

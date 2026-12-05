@@ -31,6 +31,10 @@
     {
       "name": "Админ",
       "description": "Танҳо барои нақши admin"
+    },
+    {
+      "name": "AI",
+      "description": "AI-ёрдамчии мағоза (Claude). Бе ANTHROPIC_API_KEY хомӯш аст."
     }
   ],
   "components": {
@@ -2291,6 +2295,106 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/ai/status": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Оё AI-ёрдамчӣ фаъол аст",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/chat": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Савол ба AI — ҷавоб бо stream (NDJSON)",
+        "description": "Ҳар сатр як JSON: {\"d\":\"порчаи матн\"} … {\"done\":true} ё {\"error\":\"...\"}. Дар матн [[p:ID]] — корти маҳсулот. Аз як IP: 20 паём / 10 дақиқа.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "messages"
+                ],
+                "properties": {
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "tg",
+                      "ru",
+                      "en",
+                      "uz"
+                    ]
+                  },
+                  "messages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "user",
+                            "assistant"
+                          ]
+                        },
+                        "content": {
+                          "type": "string",
+                          "maxLength": 1500
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "lang": "tg",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Телефони хуб то 3000 смн"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stream (application/x-ndjson)"
+          },
+          "400": {
+            "description": "Савол нест"
+          },
+          "429": {
+            "description": "Маҳдудият"
+          },
+          "503": {
+            "description": "AI хомӯш аст"
           }
         }
       }

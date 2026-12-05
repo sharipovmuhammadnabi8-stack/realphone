@@ -25,3 +25,5 @@ services:
         sync: false                # токен аз turso.tech
       - key: TELEGRAM_BOT_TOKEN
         sync: false                # токени бот аз @BotFather (огоҳии фармоишҳо дар Telegram)
+      - key: ANTHROPIC_API_KEY
+        sync: false                # калиди Claude API (ихтиёрӣ) — AI-ёрдамчӣ дар сайт
