@@ -135,7 +135,8 @@ function poll(timeout = 0) {
 }
 
 async function handleStart(m) {
-  if (!m || typeof m.text !== 'string' || !m.text.startsWith('/start')) return;
+  // Ҳар паёми матнӣ: «/start <код>», «/start» ё ҳатто «салом» (дар 15 дақиқаи пайвастшавӣ)
+  if (!m || typeof m.text !== 'string' || !m.chat) return;
   const chatId = String(m.chat.id), now = Date.now();
   const given = (m.text.match(/^\/start(?:@\w+)?\s+([\w-]{8,64})\s*$/) || [])[1];
   const known = await db.get('SELECT 1 AS x FROM tg_chats WHERE chat_id = ?', chatId);
