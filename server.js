@@ -1,4 +1,39 @@
+// ---------- Ҳамаи ядроҳои протсессор (ихтиёрӣ): WEB_CONCURRENCY=4 ё WEB_CONCURRENCY=auto ----------
+// Протсесси асосӣ танҳо коргаронро оғоз мекунад ва паёмҳои онҳоро (тағйири кеш, Telegram) мерасонад.
+// Танҳо бо базаи Turso: файли SQLite-ро якчанд протсесс якбора навишта наметавонанд (database is locked).
+const cluster = require('cluster');
+let WORKERS = process.env.WEB_CONCURRENCY === 'auto' ? require('os').availableParallelism()
+  : Math.max(1, parseInt(process.env.WEB_CONCURRENCY, 10) || 1);
+if (WORKERS > 1 && !process.env.TURSO_DATABASE_URL) {
+  console.warn('WEB_CONCURRENCY танҳо бо Turso (TURSO_DATABASE_URL) кор мекунад — як протсесс оғоз мешавад.');
+  WORKERS = 1;
+}
+if (cluster.isPrimary && WORKERS > 1) {
+  console.log(`RealPhone: ${WORKERS} протсесс оғоз мешавад...`);
+  const fork = (i) => {
+    const w = cluster.fork({ WORKER_INDEX: String(i), WORKER_COUNT: String(WORKERS) });
+    w.index = i;
+    w.on('message', (m) => {
+      if (!m || !m.cmd) return;
+      for (const o of Object.values(cluster.workers)) {
+        if (!o.isConnected()) continue;
+        if (m.cmd === 'cache' && o !== w) o.send(m);                 // кеш дар ҳамаи протсессҳо нав мешавад
+        if (m.cmd === 'tg-start' && o.index === 0) o.send(m);       // Telegram-ро танҳо протсесси 0 гӯш мекунад
+      }
+    });
+  };
+  // Аввал протсесси 0 базаро омода мекунад (ҷадвалҳо, муҳоҷиратҳо), баъд дигарон — то бо ҳам бархӯрд накунанд
+  fork(0);
+  cluster.once('listening', () => { for (let i = 1; i < WORKERS; i++) fork(i); });
+  cluster.on('exit', (w, code, signal) => {
+    console.error(`Протсесси ${w.index} қатъ шуд (${signal || code}) — пас аз 1 сония аз нав оғоз мешавад`);
+    setTimeout(() => fork(w.index), 1000);
+  });
+  return;
+}
+
 const express = require('express');
+const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
@@ -6,6 +41,7 @@ const multer = require('multer');
 const path = require('path');
 const crypto = require('crypto');
 const db = require('./db');
+const cache = require('./cache');
 const tg = require('./telegram');
 const { checkPhone } = require('./phone');
 const ai = require('./ai');
@@ -23,13 +59,65 @@ const COUPONS = { REALPHONE10: 10, WELCOME5: 5 };
 const UPLOAD_DIR = process.env.DATA_DIR ? path.join(db.DATA_DIR, 'uploads') : path.join(__dirname, 'public', 'uploads');
 
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
+// Фишурдани ҷавобҳо (brotli/gzip): HTML/CSS/JS/JSON 4–8 маротиба хурдтар мешаванд.
+// Stream-и AI (ndjson) фишурда намешавад — вагарна матн порча-порча намеояд.
+app.use(compression({ filter: (req, res) => !/ndjson|event-stream/.test(String(res.getHeader('Content-Type') || '')) && compression.filter(req, res) }));
 app.use(express.json());
 app.use(cookieParser());
 app.get('/healthz', (req, res) => res.send('ok'));
 // Swagger — ҳуҷҷатҳои API (public/api-docs.html + public/openapi.json)
 app.get(['/api/docs', '/swagger'], (req, res) => res.redirect('/api-docs.html'));
-app.use('/uploads', express.static(UPLOAD_DIR));
-app.use(express.static(path.join(__dirname, 'public')));
+// Нишони сайт — favicon.svg; ба /favicon.ico-и кӯҳна ҷавоби холӣ (на 404) ва браузер онро дигар намепурсад
+app.get('/favicon.ico', (req, res) => res.set('Cache-Control', 'public, max-age=604800').status(204).end());
+
+// Кеши браузер ва CDN:
+//  • css/js бо ?v=… ва ҳарфҳо — як сол (версия иваз шавад, браузер файли навро мегирад);
+//  • расмҳо — 1 рӯз (баъд дар замина месанҷад);
+//  • HTML — ҳар дафъа месанҷад (ETag → 304), CDN метавонад 60 сония нигоҳ дорад.
+function staticHeaders(res, file) {
+  const ext = path.extname(file).toLowerCase();
+  if (ext === '.woff2' || ((ext === '.js' || ext === '.css') && res.req.query.v)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  else if (/^\.(jpe?g|png|webp|gif|avif|svg|ico)$/.test(ext)) res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+  else {
+    res.setHeader('Cache-Control', 'no-cache');
+    if (ext === '.html') res.setHeader('CDN-Cache-Control', 'public, max-age=60');
+  }
+}
+app.use('/uploads', express.static(UPLOAD_DIR, { cacheControl: false, setHeaders: staticHeaders }));
+app.use(express.static(path.join(__dirname, 'public'), { cacheControl: false, setHeaders: staticHeaders }));
+// Ҷавобҳои API-и шахсӣ (сабад, фармоиш, ҳисоб) ҳеҷ гоҳ дар кеш (браузер ё CDN) намемонанд
+app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'private, no-store'); next(); });
+
+// ---------- Ҳифз аз ботҳо: маҳдудияти дархостҳо аз як IP ----------
+const buckets = new Map(); // калид → { start, n, win }
+setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (now - b.start >= b.win) buckets.delete(k); }, 60e3).unref();
+const limit = (name, max, minutes, extra = () => '') => (req, res, next) => {
+  const key = `${name}|${req.ip}|${extra(req)}`, win = minutes * 60e3, now = Date.now();
+  let b = buckets.get(key);
+  if (!b || now - b.start >= win) buckets.set(key, (b = { start: now, n: 0, win }));
+  if (++b.n > max) {
+    res.set('Retry-After', String(Math.ceil((b.start + win - now) / 1000)));
+    return res.status(429).json({ error: 'Кӯшишҳо хеле зиёданд — лутфан чанд дақиқа сабр кунед' });
+  }
+  next();
+};
+
+// Пас аз тағйир (POST/PUT/DELETE) кеш нав мешавад — пеш аз он ки ҷавоб ба браузер равад,
+// то саҳифае, ки баъд аз ин кушода мешавад, маълумоти навро бинад
+const bustAfter = (kind) => (req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD') return next();
+  const end = res.end;
+  res.end = function (...a) {
+    // /api/me — танҳо худи корбар; /api/admin/users — ҳамаи корбарон
+    if (res.statusCode < 400) cache.bust(kind, kind === 'user' && req.user && req.originalUrl.startsWith('/api/me') ? req.user.id : undefined);
+    return end.apply(this, a);
+  };
+  next();
+};
+app.use(['/api/admin/products', '/api/admin/categories'], bustAfter('data')); // админ: фавран
+app.use(['/api/orders', '/api/admin/orders'], bustAfter('stock'));            // анбор: то 2 сония
+app.use(['/api/me', '/api/admin/users'], bustAfter('user'));
 
 // ---------- Ёрирасонҳо ----------
 const publicUser = (u) => u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, created_at: u.created_at };
@@ -52,9 +140,14 @@ const setSetting = (k, v) => db.run('INSERT INTO settings (key,value) VALUES (?,
 const verifyOn = async () => (await getSetting('verify_phone', '0')) === '1';
 const phoneRequired = async () => tg.enabled && (await verifyOn());
 
+// Кукии rp_s (1/0) — браузер медонад, ки корбар ворид шудааст ё не. Меҳмони воридношуда
+// дар ҳар саҳифа /api/auth/me-ро беҳуда намепурсад (дар интернети суст як интизории камтар).
+const markSession = (res, on) => res.cookie('rp_s', on ? '1' : '0', { sameSite: 'lax', secure: PROD, maxAge: (on ? 7 : 365) * 24 * 3600 * 1000 });
+
 function setToken(res, user) {
   const token = jwt.sign({ id: user.id }, SECRET, { expiresIn: '7d' });
   res.cookie('token', token, { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 7 * 24 * 3600 * 1000 });
+  markSession(res, true);
 }
 
 // Ҳар хато дар route-ҳои async ба ҷавоби JSON табдил мешавад
@@ -64,11 +157,16 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
   res.status(500).json({ error: 'Хатои сервер' });
 });
 
+// Корбар аз хотира (60 сония), на ҳар дафъа аз база
 const auth = wrap(async (req, res, next) => {
   let id;
   try { ({ id } = jwt.verify(req.cookies.token || '', SECRET)); } catch { id = null; }
-  const user = id && await db.get('SELECT * FROM users WHERE id=?', id);
-  if (!user) return res.status(401).json({ error: 'Лутфан ворид шавед' });
+  const user = id && await cache.user(id);
+  if (!user) {
+    if (req.cookies.rp_s !== '0') markSession(res, false);
+    return res.status(401).json({ error: 'Лутфан ворид шавед' });
+  }
+  if (req.cookies.rp_s !== '1') markSession(res, true);
   req.user = user;
   next();
 });
@@ -85,15 +183,20 @@ const upload = multer({
   fileFilter: (req, file, cb) => cb(null, /^image\/(png|jpe?g|webp|gif)$/.test(file.mimetype)),
 });
 
+// Расм аз хотира (бори аввал аз база); номи расм ҳеҷ гоҳ иваз намешавад — браузер онро як сол нигоҳ медорад
 app.get('/uploads/:id', wrap(async (req, res) => {
-  const img = await db.get('SELECT mime, data FROM images WHERE id=?', req.params.id);
+  const id = String(req.params.id);
+  if (!/^[0-9a-f]{16}(\.[a-z]*)?$/.test(id)) return res.status(404).end();
+  const img = await cache.image(id);
   if (!img) return res.status(404).end();
-  res.set('Content-Type', img.mime).set('Cache-Control', 'public, max-age=31536000, immutable');
-  res.send(Buffer.from(img.data));
+  res.set({ 'Content-Type': img.mime, 'Cache-Control': 'public, max-age=31536000, immutable', ETag: img.etag });
+  if (cache.notModified(req, img.etag)) return res.status(304).end();
+  res.set('Content-Length', String(img.body.length));
+  res.end(req.method === 'HEAD' ? undefined : img.body);
 }));
 
 // ---------- Auth ----------
-app.post('/api/auth/register', wrap(async (req, res) => {
+app.post('/api/auth/register', limit('register', 10, 60), wrap(async (req, res) => {
   const { name, email, phone, password } = req.body || {};
   if (!name || !email || !password) return res.status(400).json({ error: 'Ном, email ва парол лозиманд' });
   if (password.length < 6) return res.status(400).json({ error: 'Парол бояд на камтар аз 6 аломат бошад' });
@@ -101,70 +204,97 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   const ph = phoneField(phone);
   if (await db.get('SELECT id FROM users WHERE email=?', mail))
     return res.status(409).json({ error: 'Ин email аллакай сабт шудааст' });
+  // bcrypt — async: сервер ҳангоми ҳисоб дигар меҳмононро интизор намекунонад
   const r = await db.run('INSERT INTO users (name,email,phone,password) VALUES (?,?,?,?)',
-    String(name).trim(), mail, ph, bcrypt.hashSync(password, 10));
+    String(name).trim(), mail, ph, await bcrypt.hash(String(password), 10));
   const user = await db.get('SELECT * FROM users WHERE id=?', r.lastInsertRowid);
   setToken(res, user);
   res.json({ user: publicUser(user) });
 }));
 
-app.post('/api/auth/login', wrap(async (req, res) => {
-  const { email, password } = req.body || {};
-  const user = await db.get('SELECT * FROM users WHERE email=?', String(email || '').trim().toLowerCase());
-  if (!user || !bcrypt.compareSync(password || '', user.password))
-    return res.status(401).json({ error: 'Email ё парол нодуруст аст' });
-  setToken(res, user);
-  res.json({ user: publicUser(user) });
-}));
+// Пароли дурустро тахмин карда натавонанд: аз як IP — 10 кӯшиш барои як email ва 50 ҳамагӣ дар 10 дақиқа
+app.post('/api/auth/login', limit('login', 10, 10, (req) => String((req.body && req.body.email) || '').trim().toLowerCase()), limit('login-ip', 50, 10),
+  wrap(async (req, res) => {
+    const { email, password } = req.body || {};
+    const user = await db.get('SELECT * FROM users WHERE email=?', String(email || '').trim().toLowerCase());
+    if (!user || !(await bcrypt.compare(String(password || ''), user.password)))
+      return res.status(401).json({ error: 'Email ё парол нодуруст аст' });
+    buckets.delete(`login|${req.ip}|${user.email}`); // ворид шуд — ҳисоби кӯшишҳо аз нав
+    setToken(res, user);
+    res.json({ user: publicUser(user) });
+  }));
 
-app.post('/api/auth/logout', (req, res) => { res.clearCookie('token', { httpOnly: true, sameSite: 'lax', secure: PROD }); res.json({ ok: true }); });
+app.post('/api/auth/logout', (req, res) => {
+  res.clearCookie('token', { httpOnly: true, sameSite: 'lax', secure: PROD });
+  markSession(res, false);
+  res.json({ ok: true });
+});
 
 app.get('/api/auth/me', auth, (req, res) => res.json({ user: publicUser(req.user) }));
 
 // ---------- Маҳсулот (оммавӣ) ----------
+// Ҳама аз хотира (cache.js): база ҳар 20 сония як бор хонда мешавад, на дар ҳар дархост.
 // Тартиби брендҳо: аввал Apple, баъд Samsung ва дигарон; дар дохили бренд — аввал гаронҳо
 const BRAND_ORDER = ['Apple', 'Samsung', 'Xiaomi', 'Google', 'Honor', 'Huawei', 'OnePlus', 'Oppo', 'Vivo', 'Realme', 'Motorola', 'Nothing', 'Tecno', 'Infinix'];
-const BRAND_SQL = `CASE p.brand ${BRAND_ORDER.map((b, i) => `WHEN '${b}' THEN ${i}`).join(' ')} ELSE 99 END, p.brand, p.price DESC, p.id DESC`;
+const BRAND_RANK = new Map(BRAND_ORDER.map((b, i) => [b, i]));
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const SORTS = {
+  new: (a, b) => b.id - a.id,
+  popular: (a, b) => b.reviews - a.reviews,
+  cheap: (a, b) => a.price - b.price,
+  expensive: (a, b) => b.price - a.price,
+  name: (a, b) => cmp(a.name, b.name),
+  brand: (a, b) => (BRAND_RANK.get(a.brand) ?? 99) - (BRAND_RANK.get(b.brand) ?? 99) || cmp(a.brand, b.brand) || b.price - a.price || b.id - a.id,
+};
+const qstr = (v) => (Array.isArray(v) ? v.join(',') : v == null ? '' : String(v));
+// Мисли LIKE '%…%': % ва _ — ҳар аломат; ҳарфҳои калон/хурд (ҳатто кириллӣ) фарқ надоранд
+const likeRe = (q) => new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '[\\s\\S]*').replace(/_/g, '[\\s\\S]'), 'iu');
 
 app.get('/api/products', wrap(async (req, res) => {
-  const { q = '', brand = '', category = '', sort = 'new', condition = '' } = req.query;
-  const order = { new: 'p.id DESC', popular: 'p.reviews DESC', cheap: 'p.price ASC', expensive: 'p.price DESC', name: 'p.name ASC', brand: BRAND_SQL }[sort] || 'p.id DESC';
-  const where = [];
-  const params = [];
-  if (q) { where.push('(p.name LIKE ? OR p.brand LIKE ?)'); params.push(`%${q}%`, `%${q}%`); }
-  if (brand) { where.push('p.brand = ?'); params.push(String(brand)); }
-  if (category) { where.push('p.category_id = ?'); params.push(Number(category) || 0); }
-  if (condition === 'new' || condition === 'used') { where.push('p.condition = ?'); params.push(condition); }
-  const sql = `SELECT p.*, c.name category_name, c.icon category_icon FROM products p
-    LEFT JOIN categories c ON c.id = p.category_id
-    ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ${order}`;
-  res.json(await db.all(sql, ...params));
+  const q = qstr(req.query.q), brand = qstr(req.query.brand), category = qstr(req.query.category);
+  const sort = Object.hasOwn(SORTS, qstr(req.query.sort)) ? qstr(req.query.sort) : 'new';
+  const condition = ['new', 'used'].includes(req.query.condition) ? req.query.condition : '';
+  const cat = category ? Number(category) || 0 : null;
+  const ds = await cache.data();
+  await cache.json(req, res, ds, JSON.stringify(['products', q, brand, cat, sort, condition]), () => {
+    const re = q ? likeRe(q) : null;
+    return ds.products.filter((p) => (!re || re.test(p.name) || re.test(p.brand)) && (!brand || p.brand === brand)
+      && (cat === null || p.category_id === cat) && (!condition || p.condition === condition)).sort(SORTS[sort]);
+  });
 }));
 
 app.get('/api/brands', wrap(async (req, res) => {
-  res.json((await db.all('SELECT DISTINCT brand FROM products ORDER BY brand')).map((r) => r.brand));
+  const ds = await cache.data();
+  await cache.json(req, res, ds, 'brands', () => [...new Set(ds.products.map((p) => p.brand))].sort(cmp));
 }));
 
 // Каталог: шумораи телефонҳои нав ва Б/У ва категорияҳо (танҳо навҳо)
 app.get('/api/catalog', wrap(async (req, res) => {
-  const [categories, t] = await Promise.all([
-    db.all(`SELECT c.id, c.name, c.icon, (SELECT COUNT(*) FROM products p WHERE p.category_id=c.id AND p.condition='new') count
-            FROM categories c ORDER BY c.sort, c.name`),
-    db.get("SELECT SUM(condition='new') n, SUM(condition='used') u FROM products"),
-  ]);
-  res.json({ new: Number(t.n) || 0, used: Number(t.u) || 0, categories });
+  const ds = await cache.data();
+  await cache.json(req, res, ds, 'catalog', () => {
+    const fresh = new Map();
+    let n = 0, u = 0;
+    for (const p of ds.products) {
+      if (p.condition === 'new') { n++; fresh.set(p.category_id, (fresh.get(p.category_id) || 0) + 1); } else if (p.condition === 'used') u++;
+    }
+    return { new: n, used: u, categories: ds.categories.map((c) => ({ id: c.id, name: c.name, icon: c.icon, count: fresh.get(c.id) || 0 })) };
+  });
 }));
 
 app.get('/api/categories', wrap(async (req, res) => {
-  res.json(await db.all(`SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id=c.id) count
-                         FROM categories c ORDER BY c.sort, c.name`));
+  const ds = await cache.data();
+  await cache.json(req, res, ds, 'categories', () => {
+    const count = new Map();
+    for (const p of ds.products) count.set(p.category_id, (count.get(p.category_id) || 0) + 1);
+    return ds.categories.map((c) => ({ ...c, count: count.get(c.id) || 0 }));
+  });
 }));
 
 app.get('/api/products/:id', wrap(async (req, res) => {
-  const p = await db.get(`SELECT p.*, c.name category_name, c.icon category_icon FROM products p
-                          LEFT JOIN categories c ON c.id = p.category_id WHERE p.id=?`, Number(req.params.id) || 0);
+  const ds = await cache.data();
+  const p = ds.byId.get(Number(req.params.id) || 0);
   if (!p) return res.status(404).json({ error: 'Маҳсулот ёфт нашуд' });
-  res.json(p);
+  await cache.json(req, res, ds, 'id:' + p.id, () => p);
 }));
 
 // ---------- Панели корбар ----------
@@ -172,16 +302,16 @@ app.put('/api/me', auth, wrap(async (req, res) => {
   const { name, phone, password, newPassword } = req.body || {};
   const ph = phone == null ? req.user.phone : phoneField(phone, req.user.phone);
   if (newPassword) {
-    if (!bcrypt.compareSync(password || '', req.user.password))
+    if (!(await bcrypt.compare(String(password || ''), req.user.password)))
       return res.status(400).json({ error: 'Пароли ҷорӣ нодуруст аст' });
     if (newPassword.length < 6) return res.status(400).json({ error: 'Пароли нав кӯтоҳ аст' });
-    await db.run('UPDATE users SET password=? WHERE id=?', bcrypt.hashSync(newPassword, 10), req.user.id);
+    await db.run('UPDATE users SET password=? WHERE id=?', await bcrypt.hash(String(newPassword), 10), req.user.id);
   }
   await db.run('UPDATE users SET name=?, phone=? WHERE id=?', name || req.user.name, ph, req.user.id);
   res.json({ user: publicUser(await db.get('SELECT * FROM users WHERE id=?', req.user.id)) });
 }));
 
-app.post('/api/orders', auth, wrap(async (req, res) => {
+app.post('/api/orders', limit('order', 20, 10), auth, wrap(async (req, res) => {
   const { items, address, phone, note, customer_name, payment, coupon } = req.body || {};
   if (payment && !['cash', 'card'].includes(payment)) return res.status(400).json({ error: 'Тарзи пардохти нодуруст' });
   const couponCode = String(coupon || '').trim().toUpperCase();
@@ -233,7 +363,7 @@ app.get('/api/phone/status', auth, wrap(async (req, res) => {
   const verified = (await db.all('SELECT phone FROM verified_phones WHERE user_id=? ORDER BY verified_at DESC', req.user.id)).map((r) => r.phone);
   res.json({ required: await phoneRequired(), verified });
 }));
-app.post('/api/phone/verify', auth, wrap(async (req, res) => {
+app.post('/api/phone/verify', limit('phone', 20, 10), auth, wrap(async (req, res) => {
   if (!tg.enabled) throw httpError(400, 'Тасдиқ тавассути Telegram ҳоло дастрас нест');
   try { res.json(await tg.newPhoneCheck(req.user.id)); } catch (e) { throw httpError(502, 'Telegram ҳоло ҷавоб намедиҳад — каме дертар кӯшиш кунед'); }
 }));
@@ -430,7 +560,7 @@ app.get('/api/admin/users', auth, admin, wrap(async (req, res) => {
       FROM users u ORDER BY u.id DESC`));
 }));
 
-function userFields(b, isNew, cur) {
+async function userFields(b, isNew, cur) {
   const f = {};
   if (b.name !== undefined) { f.name = String(b.name).trim().slice(0, 100); if (!f.name) throw httpError(400, 'Ном лозим аст'); }
   if (b.email !== undefined) {
@@ -441,7 +571,7 @@ function userFields(b, isNew, cur) {
   if (b.role !== undefined) { if (!['user', 'admin'].includes(b.role)) throw httpError(400, 'Нақши нодуруст'); f.role = b.role; }
   if (b.password) {
     if (String(b.password).length < 6) throw httpError(400, 'Парол бояд на камтар аз 6 аломат бошад');
-    f.password = bcrypt.hashSync(String(b.password), 10);
+    f.password = await bcrypt.hash(String(b.password), 10);
   } else if (isNew) throw httpError(400, 'Парол лозим аст');
   return f;
 }
@@ -449,7 +579,7 @@ function userFields(b, isNew, cur) {
 app.post('/api/admin/users', auth, admin, wrap(async (req, res) => {
   const b = req.body || {};
   if (!b.name || !b.email) return res.status(400).json({ error: 'Ном, email ва парол лозиманд' });
-  const f = userFields({ role: 'user', ...b }, true);
+  const f = await userFields({ role: 'user', ...b }, true);
   if (await db.get('SELECT id FROM users WHERE email=?', f.email)) return res.status(409).json({ error: 'Ин email аллакай сабт шудааст' });
   const r = await db.run('INSERT INTO users (name,email,phone,password,role) VALUES (?,?,?,?,?)', f.name, f.email, f.phone || '', f.password, f.role);
   res.json({ id: r.lastInsertRowid });
@@ -459,7 +589,7 @@ app.put('/api/admin/users/:id', auth, admin, wrap(async (req, res) => {
   const id = Number(req.params.id) || 0;
   const cur = await db.get('SELECT id, phone FROM users WHERE id=?', id);
   if (!cur) return res.status(404).json({ error: 'Корбар ёфт нашуд' });
-  const f = userFields(req.body || {}, false, cur);
+  const f = await userFields(req.body || {}, false, cur);
   if (id === req.user.id && f.role && f.role !== 'admin') return res.status(400).json({ error: 'Нақши худро иваз карда наметавонед' });
   if (f.email && await db.get('SELECT id FROM users WHERE email=? AND id<>?', f.email, id))
     return res.status(409).json({ error: 'Ин email аллакай сабт шудааст' });
@@ -486,7 +616,7 @@ app.get('/api/coupons/:code', (req, res) => {
 });
 
 // ---------- Паёмҳо (саҳифаи «Тамос») ----------
-app.post('/api/messages', wrap(async (req, res) => {
+app.post('/api/messages', limit('message', 5, 10), wrap(async (req, res) => {
   const { name, email, phone, message } = req.body || {};
   if (!name || !email || !message) return res.status(400).json({ error: 'Ном, email ва паём лозиманд' });
   if (String(message).length > 3000) return res.status(400).json({ error: 'Паём хеле дароз аст' });
@@ -511,7 +641,8 @@ app.delete('/api/admin/messages/:id', auth, admin, wrap(async (req, res) => {
 }));
 
 // ---------- AI-ёрдамчӣ (Claude) ----------
-app.get('/api/ai/status', wrap(async (req, res) => res.json({ enabled: await ai.enabled() })));
+// Браузер 5 дақиқа дар хотир нигоҳ медорад — дар ҳар саҳифа аз нав намепурсад
+app.get('/api/ai/status', wrap(async (req, res) => res.set('Cache-Control', 'public, max-age=300').json({ enabled: await ai.enabled() })));
 
 // Ҷавоб бо stream: ҳар сатр як JSON — {"d":"порчаи матн"} … {"done":true} ё {"error":"..."}
 app.post('/api/ai/chat', wrap(async (req, res) => {
@@ -522,7 +653,11 @@ app.post('/api/ai/chat', wrap(async (req, res) => {
   if (busy) throw httpError(429, busy);
   // Агар мизоҷ ворид шуда бошад — AI фармоишҳои ӯро мебинад
   let user = null;
-  try { const { id } = jwt.verify(req.cookies.token || '', SECRET); user = await db.get('SELECT id, name FROM users WHERE id=?', id); } catch {}
+  try {
+    const { id } = jwt.verify(req.cookies.token || '', SECRET);
+    const u = await cache.user(id);
+    if (u) user = { id: u.id, name: u.name };
+  } catch {}
 
   res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
   res.flushHeaders();
@@ -550,9 +685,16 @@ app.use((err, req, res, next) => {
 });
 
 db.ready
-  .then(() => app.listen(PORT, () => {
-    console.log(`RealPhone кор мекунад: http://localhost:${PORT}`);
-    if (tg.enabled) tg.start(); // агар пайванди Telegram интизори «Start» бошад — гӯш карданро идома медиҳем
-    ai.enabled(); // AI-ёрдамчӣ: калидро месанҷад ва дар лог менависад (фаъол / хомӯш)
-  }))
+  .then(() => cache.data().catch(() => {})) // маҳсулот пешакӣ дар хотира — меҳмони аввал ҳам интизор намешавад
+  .then(() => {
+    const server = app.listen(PORT, () => {
+      const w = process.env.WORKER_INDEX;
+      console.log(`RealPhone кор мекунад: http://localhost:${PORT}` + (w ? ` (протсесси ${w})` : ''));
+      if (tg.enabled) tg.start(); // агар пайванди Telegram интизори «Start» бошад — гӯш карданро идома медиҳем
+      if (!w || w === '0') ai.enabled(); // AI-ёрдамчӣ: калидро месанҷад ва дар лог менависад (фаъол / хомӯш)
+    });
+    // Пайвастро нигоҳ медорем (браузер ва прокси/CDN онро аз нав истифода мебаранд — дар интернети суст муҳим)
+    server.keepAliveTimeout = 65000;
+    server.headersTimeout = 66000;
+  })
   .catch((e) => { console.error('Базаро кушода нашуд:', e); process.exit(1); });

@@ -86,9 +86,12 @@ const heartIcon = (on, size = 18) => on
 
 // ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
-if (STATIC) document.write('<script src="js/static-api.js?v=1796493420"><\/script>');
+if (STATIC) document.write('<script src="js/static-api.js?v=1796498577"><\/script>');
 
 // ---------- Ёрирасонҳо ----------
+// Интернети суст ё канда: хондан (GET) худкор то 3 бор такрор мешавад; агар ҷавоб дер ояд —
+// як бор хабар медиҳем, ки интернет суст аст (саҳифа ҳамоно бор мешавад)
+let slowNoted = false;
 async function api(url, opts = {}) {
   if (STATIC) return StaticAPI.handle(url, opts);
   const o = { headers: {}, ...opts };
@@ -96,7 +99,17 @@ async function api(url, opts = {}) {
     o.headers['Content-Type'] = 'application/json';
     o.body = JSON.stringify(o.body);
   }
-  const res = await fetch(url, o);
+  const read = !o.method || o.method === 'GET';
+  const slow = read && !slowNoted ? setTimeout(() => { slowNoted = true; toast('Интернет суст аст — саҳифа каме дертар бор мешавад...'); }, 8000) : 0;
+  let res;
+  try {
+    for (let i = 0; ; i++) {
+      try { res = await fetch(url, o); break; } catch (e) {
+        if (!read || i >= 2) throw Object.assign(new Error('Пайваст бо интернет нест — боз кӯшиш кунед'), { status: 0 });
+        await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+      }
+    }
+  } finally { clearTimeout(slow); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || 'Хатогӣ рух дод'), { code: data.code, status: res.status });
   return data;
@@ -481,6 +494,8 @@ function countdown(el, target) {
 // ---------- Корбари ҷорӣ ----------
 let ME = null;
 async function loadMe() {
+  // Сервер кукии rp_s=0 гузоштааст — корбар ворид нашудааст, дархости беҳуда намефиристем
+  if (!STATIC && /(?:^|;\s*)rp_s=0(?:;|$)/.test(document.cookie)) { ME = null; return ME; }
   try { ME = (await api('/api/auth/me')).user; } catch { ME = null; }
   return ME;
 }
@@ -588,7 +603,7 @@ function initAI() {
   api('/api/ai/status').then((s) => {
     if (!s.enabled) return;
     const sc = document.createElement('script');
-    sc.src = 'js/ai-chat.js?v=1796493420';
+    sc.src = 'js/ai-chat.js?v=1796498577';
     document.body.append(sc);
   }).catch(() => {});
 }

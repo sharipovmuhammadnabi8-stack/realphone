@@ -121,6 +121,11 @@
     'Категорияҳо': ['Категории', 'Categories', 'Kategoriyalar'],
     'Категория': ['Категория', 'Category', 'Kategoriya'],
     'Телефонҳои нав': ['Новые телефоны', 'New phones', 'Yangi telefonlar'],
+    // ---------- Интернети суст / ҳифз ----------
+    'Интернет суст аст — саҳифа каме дертар бор мешавад...': ['Медленный интернет — страница загрузится чуть позже...', 'Slow internet — the page will load a bit later...', 'Internet sekin — sahifa biroz kechroq yuklanadi...'],
+    'Пайваст бо интернет нест — боз кӯшиш кунед': ['Нет подключения к интернету — попробуйте ещё раз', 'No internet connection — please try again', 'Internetga ulanish yoʻq — qayta urinib koʻring'],
+    'Кӯшишҳо хеле зиёданд — лутфан чанд дақиқа сабр кунед': ['Слишком много попыток — подождите несколько минут', 'Too many attempts — please wait a few minutes', 'Urinishlar juda koʻp — bir necha daqiqa kuting'],
+    'Сервер ҳоло ба база пайваст шуда наметавонад — пас аз чанд сония аз нав кӯшиш кунед': ['Сервер сейчас не может подключиться к базе — попробуйте через несколько секунд', 'The server cannot reach the database right now — try again in a few seconds', 'Server hozir bazaga ulana olmayapti — bir necha soniyadan soʻng urinib koʻring'],
     // ---------- AI-ёрдамчӣ ----------
     'Пурсед аз AI': ['Спросите AI', 'Ask AI', 'AI dan soʻrang'],
     'Ёрдамчии шумо · 24/7': ['Ваш помощник · 24/7', 'Your assistant · 24/7', 'Yordamchingiz · 24/7'],

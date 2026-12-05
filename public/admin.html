@@ -6,10 +6,9 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#161414">
   <title>Панели идора — RealPhone</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796493420">
-  <link rel="stylesheet" href="css/admin.css?v=1796493420">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css?v=1796498577">
+  <link rel="stylesheet" href="css/admin.css?v=1796498577">
 </head>
 <body class="adm">
   <aside class="adm-side" id="side" aria-label="Менюи админ"></aside>
@@ -92,8 +91,10 @@
     </div>
   </div>
 
-  <script src="js/common.js?v=1796493420"></script>
+  <script src="js/common.js?v=1796498577"></script>
   <script>
+    // Админ ҳамеша маълумоти навтаринро мебинад — ҳатто агар сайт пушти CDN (Cloudflare) бошад
+    const fresh = (u) => u + (u.includes('?') ? '&' : '?') + '_=' + Date.now();
     const panel = $('#panel');
     const modal = $('#modal');
     const pform = $('#pform');
@@ -238,7 +239,7 @@
     // ---------- Бахшҳо ----------
     const tabs = {
       async dashboard() {
-        const [s, allOrders, prods] = await Promise.all([refreshBadges(), api('/api/admin/orders'), api('/api/products')]);
+        const [s, allOrders, prods] = await Promise.all([refreshBadges(), api('/api/admin/orders'), api(fresh('/api/products'))]);
         orders = allOrders; products = prods;
         const active = orders.filter((o) => o.status !== 'cancelled');
         const kpi = (ico, tint, label, value, foot) => `<div class="ac kpi"><div class="kpi-top"><span>${label}</span><span class="tint ${tint}">${icon(ico, 20)}</span></div><b>${value}</b><small>${foot}</small></div>`;
@@ -281,7 +282,7 @@
       },
 
       async products() {
-        [products, categories] = await Promise.all([api('/api/products'), api('/api/categories')]);
+        [products, categories] = await Promise.all([api(fresh('/api/products')), api(fresh('/api/categories'))]);
         const st = S.products;
         const brands = [...new Set(products.map((p) => p.brand))].sort();
         $('#brandList').innerHTML = brands.map((b) => `<option>${esc(b)}</option>`).join('');
@@ -300,7 +301,7 @@
       },
 
       async categories() {
-        categories = await api('/api/categories');
+        categories = await api(fresh('/api/categories'));
         panel.innerHTML = `<div class="cat-layout">
           <form class="ac" id="cform">
             <div class="ac-head"><h3 id="cTitleForm">${icon('plus', 18)} Категорияи нав</h3></div>
@@ -579,7 +580,7 @@
     $('#mx').innerHTML = icon('x', 18);
     $('#uploadLbl').insertAdjacentHTML('afterbegin', icon('image', 16) + ' Боргузории расм');
     async function openModal(p = {}) {
-      if (!categories.length) categories = await api('/api/categories');
+      if (!categories.length) categories = await api(fresh('/api/categories'));
       pform.reset();
       $('#mtitle').textContent = p.id ? 'Таҳрири маҳсулот' : 'Маҳсулоти нав';
       $('#catSelect').innerHTML = '<option value="">— Бе категория —</option>' + categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
@@ -593,9 +594,29 @@
     $('#mx').onclick = closeModal;
     modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
     pform.elements.image.addEventListener('input', (e) => { imgPrev.src = phoneImg({ brand: '', image: e.target.value }); });
+    // Расми калон (масалан, акс аз камера 4000px, 3 МБ) пеш аз боргузорӣ хурд мешавад: то 1200px, WebP —
+    // одатан 10–20 маротиба сабуктар, ва саҳифаҳо дар интернети суст зуд бор мешаванд
+    async function shrink(file) {
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
+      const url = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+        if (k === 1 && file.size <= 300 * 1024) return file;
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k);
+        c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const blob = await new Promise((r) => c.toBlob(r, 'image/webp', 0.85));
+        if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file;
+        return new File([blob], file.name.replace(/\.[^.]*$/, '') + '.webp', { type: 'image/webp' });
+      } catch { return file; } finally { URL.revokeObjectURL(url); }
+    }
     $('#imgFile').onchange = async (e) => {
       const file = e.target.files[0]; if (!file) return;
-      const fd = new FormData(); fd.append('image', file);
+      const fd = new FormData(); fd.append('image', await shrink(file));
       try { const { url } = await api('/api/admin/upload', { method: 'POST', body: fd }); pform.elements.image.value = url; imgPrev.src = phoneImg({ image: url }); toast('Расм бор шуд'); }
       catch (err) { toast(err.message, true); }
     };
@@ -699,8 +720,8 @@
           RENDER[d.seg]();
         } else if (d.reset) { S[d.reset] = { ...DEFAULTS[d.reset] }; tabs[d.reset](); }
         else if (d.edit) {
-          if (!products.length) products = await api('/api/products');
-          openModal(products.find((p) => p.id == d.edit) || await api('/api/products/' + d.edit));
+          if (!products.length) products = await api(fresh('/api/products'));
+          openModal(products.find((p) => p.id == d.edit) || await api(fresh('/api/products/' + d.edit)));
         } else if (d.delp) {
           const p = products.find((x) => x.id == d.delp);
           if (!(await ask('Маҳсулотро нест кунем?', `«${p ? p.name : ''}» аз каталог пурра нест мешавад.`))) return;

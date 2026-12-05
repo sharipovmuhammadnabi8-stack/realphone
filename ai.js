@@ -4,6 +4,7 @@
 // =========================================================
 const Anthropic = require('@anthropic-ai/sdk');
 const db = require('./db');
+const cache = require('./cache');
 
 const MODEL = 'claude-opus-5-5';
 const client = new Anthropic(); // калидро худаш аз муҳит мегирад
@@ -28,7 +29,8 @@ async function enabled() {
 
 // ---------- Маҳдудият (то ки касе ҳисоби API-ро холӣ накунад) ----------
 const PER_IP = Number(process.env.AI_PER_IP || 20);           // паём дар 10 дақиқа аз як IP
-const PER_DAY = Number(process.env.AI_DAILY_LIMIT || 500);     // ҳамагӣ дар як рӯз
+// ҳамагӣ дар як рӯз (дар реҷаи cluster байни протсессҳо тақсим мешавад, то ҷамъ аз ҳад нагузарад)
+const PER_DAY = Math.ceil(Number(process.env.AI_DAILY_LIMIT || 500) / (Number(process.env.WORKER_COUNT) || 1));
 const hits = new Map();
 let day = { d: '', n: 0 };
 function limit(ip) {
@@ -43,21 +45,20 @@ function limit(ip) {
 }
 
 // ---------- Каталог барои AI ----------
-// Ҳар 60 сония аз база; агар чизе иваз нашуда бошад, матн айнан ҳамон аст ва кеши Claude кор мекунад
+// Ҳар 60 сония аз маҳсулоти хотира (cache.js); агар чизе иваз нашуда бошад, матн айнан ҳамон аст ва кеши Claude кор мекунад
 const smn = (n) => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/ |,/g, ' ') + ' смн';
 let catalog = { text: '', at: 0 };
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 async function catalogText() {
   if (catalog.text && Date.now() - catalog.at < 60e3) return catalog.text;
-  const rows = await db.all(`SELECT p.id, p.name, p.brand, p.price, p.old_price, p.stock, p.condition, p.description,
-      p.screen, p.cpu, p.ram, p.storage, p.camera, p.battery, p.rating, p.reviews, c.name category
-    FROM products p LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.brand, p.price DESC, p.id`);
+  const rows = [...(await cache.data()).products].sort((a, b) => cmp(a.brand, b.brand) || b.price - a.price || a.id - b.id);
   const lines = rows.map((p) => {
     const specs = [p.screen, p.cpu, p.ram && 'RAM ' + p.ram, p.storage, p.camera && 'камера ' + p.camera, p.battery].filter(Boolean).join('; ');
     const used = p.condition === 'used';
     return [
       `#${p.id}`, `${p.brand} · ${p.name}`,
       smn(p.price) + (p.old_price > p.price ? ` (пеш ${smn(p.old_price)}, −${Math.round((1 - p.price / p.old_price) * 100)}%)` : ''),
-      used ? 'Б/У' : 'нав', p.category || '—',
+      used ? 'Б/У' : 'нав', p.category_name || '—',
       p.stock > 0 ? `дар анбор: ${p.stock}` : 'ТАМОМ ШУДААСТ',
       specs,
       p.reviews ? `★${p.rating} (${p.reviews} шарҳ)` : '',

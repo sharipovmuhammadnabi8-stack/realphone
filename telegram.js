@@ -122,8 +122,15 @@ async function watch() {
     watching = false;
   }
 }
-// Аз server.js пас аз оғоз (агар коди кушода монда бошад) ва пас аз ҳар пайванди нав
-function start() { watch().catch(log); }
+// Аз server.js пас аз оғоз (агар коди кушода монда бошад) ва пас аз ҳар пайванди нав.
+// Дар реҷаи cluster ботро танҳо протсесси 0 гӯш мекунад (Telegram ду getUpdates-ро якҷоя иҷозат намедиҳад) —
+// протсессҳои дигар ба он хабар мефиристанд.
+const LEADER = !process.env.WORKER_INDEX || process.env.WORKER_INDEX === '0';
+function start() {
+  if (LEADER) watch().catch(log);
+  else if (process.send && process.connected) process.send({ cmd: 'tg-start' });
+}
+if (LEADER) process.on('message', (m) => { if (m && m.cmd === 'tg-start') start(); });
 
 // Паёмҳои навро аз Telegram мегирад ва «/start»-ро коркард мекунад
 function poll(timeout = 0) {
