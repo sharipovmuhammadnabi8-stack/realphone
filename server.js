@@ -37,7 +37,7 @@ const httpError = (status, message) => Object.assign(new Error(message), { statu
 function phoneField(v, current) {
   const s = String(v ?? '').trim();
   const bare = (x) => String(x ?? '').replace(/[^\d+]/g, '');
-  if (!s || bare(s) === '+992') return '';                              // танҳо «+992» — холӣ
+  if (!s || bare(s) === '+992' || bare(s) === '+7') return '';         // танҳо рамзи кишвар — холӣ
   if (current != null && bare(s) === bare(current)) return current;     // ҳамон рақами пешина
   const c = checkPhone(s);
   if (c.error) throw httpError(400, c.error);

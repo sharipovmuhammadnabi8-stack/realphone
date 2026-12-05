@@ -391,7 +391,12 @@
     'Дастрасӣ манъ аст': ['Доступ запрещён', 'Access denied', 'Kirish taqiqlangan'],
     // ---------- Тасдиқи рақами телефон ----------
     'Рақами телефон нодуруст аст. Намуна: +992 93 123 4567': ['Неверный номер телефона. Пример: +992 93 123 4567', 'Invalid phone number. Example: +992 93 123 4567', 'Telefon raqami notoʻgʻri. Namuna: +992 93 123 4567'],
-    'Танҳо рақамҳои Тоҷикистон (+992) қабул мешаванд': ['Принимаются только номера Таджикистана (+992)', 'Only Tajikistan numbers (+992) are accepted', 'Faqat Tojikiston raqamlari (+992) qabul qilinadi'],
+    'Танҳо рақамҳои Тоҷикистон (+992) ва Россия / Қазоқистон (+7) қабул мешаванд': ['Принимаются только номера Таджикистана (+992) и России / Казахстана (+7)', 'Only Tajikistan (+992) and Russia / Kazakhstan (+7) numbers are accepted', 'Faqat Tojikiston (+992) va Rossiya / Qozogʻiston (+7) raqamlari qabul qilinadi'],
+    'Пас аз +7 бояд 10 рақам бошад (ҳоло {n})': ['После +7 должно быть 10 цифр (сейчас {n})', 'There must be 10 digits after +7 (now {n})', '+7 dan keyin 10 ta raqam boʻlishi kerak (hozir {n})'],
+    'Рақами +7 бо «{n}» сар намешавад — рақамро санҷед': ['Номер +7 не начинается с «{n}» — проверьте номер', 'A +7 number cannot start with “{n}” — please check it', '+7 raqami «{n}» bilan boshlanmaydi — raqamni tekshiring'],
+    'Тоҷикистон +992': ['Таджикистан +992', 'Tajikistan +992', 'Tojikiston +992'],
+    'Россия +7': ['Россия +7', 'Russia +7', 'Rossiya +7'],
+    'Қазоқистон +7': ['Казахстан +7', 'Kazakhstan +7', 'Qozogʻiston +7'],
     'Рақами телефонро нависед': ['Введите номер телефона', 'Enter your phone number', 'Telefon raqamini kiriting'],
     'Пас аз +992 бояд 9 рақам бошад (ҳоло {n})': ['После +992 должно быть 9 цифр (сейчас {n})', 'There must be 9 digits after +992 (now {n})', '+992 dan keyin 9 ta raqam boʻlishi kerak (hozir {n})'],
     'Ин рақам қалбакӣ аст': ['Это ненастоящий номер', 'This is not a real number', 'Bu soxta raqam'],

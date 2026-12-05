@@ -62,7 +62,7 @@ const StaticAPI = (() => {
   const phoneField = (v, current) => {
     const s = String(v ?? '').trim();
     const bare = (x) => String(x ?? '').replace(/[^\d+]/g, '');
-    if (!s || bare(s) === '+992') return '';                          // танҳо «+992» — холӣ
+    if (!s || bare(s) === '+992' || bare(s) === '+7') return '';     // танҳо рамзи кишвар — холӣ
     if (current != null && bare(s) === bare(current)) return current; // ҳамон рақами пешина
     return phoneOk(s);
   };

@@ -85,7 +85,7 @@ const heartIcon = (on, size = 18) => on
 
 // ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
-if (STATIC) document.write('<script src="js/static-api.js?v=1796474707"><\/script>');
+if (STATIC) document.write('<script src="js/static-api.js?v=1796491040"><\/script>');
 
 // ---------- Ёрирасонҳо ----------
 async function api(url, opts = {}) {
@@ -106,6 +106,7 @@ const TJ_CODES = new Set(('00 01 02 03 04 05 06 07 08 09 10 11 12 17 18 19 20 21
   + '50 55 66 70 71 75 77 78 80 81 87 88 89 90 91 92 93 94 95 96 97 98 99').split(' '));
 
 const PHONE_BAD = 'Рақами телефон нодуруст аст. Намуна: +992 93 123 4567';
+const junkPhone = (n) => /^(\d)\1+$/.test(n) || '0123456789'.includes(n) || '9876543210'.includes(n);
 
 // → { phone: '+992931234567' } ё { error: 'сабаб' }
 function checkPhone(s) {
@@ -114,77 +115,153 @@ function checkPhone(s) {
   if (!/^\+?[\d\s().-]+$/.test(d)) return { error: PHONE_BAD };
   const plus = d.startsWith('+');
   d = d.replace(/\D/g, '');
-  if (!plus && d.startsWith('00')) d = d.slice(2);        // 00992…
-  if (!plus && !d.startsWith('992')) d = '992' + d;       // 93 123 4567
+  if (!plus && d.startsWith('00')) d = d.slice(2);                                // 00992… / 007…
+  else if (!plus && d.length === 11 && d[0] === '8') d = '7' + d.slice(1);         // 8 916 123 45 67
+  else if (!plus && !d.startsWith('992') && !(d.length === 11 && d[0] === '7')) d = '992' + d; // 93 123 4567
   if (d.startsWith('992')) {
     const n = d.slice(3);
     if (n.length !== 9) return { error: `Пас аз +992 бояд 9 рақам бошад (ҳоло ${n.length})` };
-    if (/^(\d)\1+$/.test(n) || '0123456789'.includes(n) || '9876543210'.includes(n)) return { error: 'Ин рақам қалбакӣ аст' };
+    if (junkPhone(n)) return { error: 'Ин рақам қалбакӣ аст' };
     if (!TJ_CODES.has(n.slice(0, 2))) return { error: `Дар Тоҷикистон рамзи «${n.slice(0, 2)}» нест — рақамро санҷед` };
     return { phone: '+' + d };
   }
-  return { error: 'Танҳо рақамҳои Тоҷикистон (+992) қабул мешаванд' };
+  if (d.startsWith('7')) {
+    const n = d.slice(1);
+    if (n.length !== 10) return { error: `Пас аз +7 бояд 10 рақам бошад (ҳоло ${n.length})` };
+    if (junkPhone(n)) return { error: 'Ин рақам қалбакӣ аст' };
+    if (!'34789'.includes(n[0])) return { error: `Рақами +7 бо «${n[0]}» сар намешавад — рақамро санҷед` };
+    return { phone: '+7' + n };
+  }
+  return { error: 'Танҳо рақамҳои Тоҷикистон (+992) ва Россия / Қазоқистон (+7) қабул мешаванд' };
 }
 
 const normPhone = (s) => checkPhone(s).phone || null;
-const prettyPhone = (p) => (/^\+992\d{9}$/.test(p || '') ? `+992 ${p.slice(4, 6)} ${p.slice(6, 9)} ${p.slice(9)}` : p || '');
+const prettyPhone = (p) => (/^\+992\d{9}$/.test(p || '') ? `+992 ${p.slice(4, 6)} ${p.slice(6, 9)} ${p.slice(9)}`
+  : /^\+7\d{10}$/.test(p || '') ? `+7 ${p.slice(2, 5)} ${p.slice(5, 8)} ${p.slice(8, 10)} ${p.slice(10)}` : p || '');
 
-// ---------- Майдони телефон (ҳар input[type=tel]): «+992 » + танҳо 9 рақам, худкор: 93 123 4567 ----------
-// Ҳарф, аломат ва рақами 10-ум навишта намешаванд; ҳангоми гузоштан (paste) «+992» ва ҳар чизи дигар тоза мешавад.
+// ---------- Майдони телефон (ҳар input[type=tel]) ----------
+// Чап — интихоби кишвар (Тоҷикистон +992 / Россия +7 / Қазоқистон +7); баъд танҳо рақам:
+// +992 — 9 рақам (93 123 4567), +7 — 10 рақам (916 123 45 67). Ҳарф, аломат ва рақами зиёдатӣ навишта намешаванд;
+// paste тоза мешавад, рақами «+7…» ё «+992…» кишварро худаш иваз мекунад.
 const TEL = 'input[type="tel"]';
-const TEL_PREFIX = '+992 ';
-function phoneDigits(v) {
-  const s = String(v ?? '').replace(/\+\s*9\s*9\s*2/, ''); // «+992»-и намоён (як бор)
-  let d = s.replace(/\D/g, '');
-  if (d.length > 9 && d.startsWith('00992')) d = d.slice(5);
-  else if (d.length > 9 && d.startsWith('992')) d = d.slice(3);
-  return d.slice(0, 9);
-}
-function fmtPhoneInput(v) {
-  const d = phoneDigits(v);
-  return d ? TEL_PREFIX + [d.slice(0, 2), d.slice(2, 5), d.slice(5, 9)].filter(Boolean).join(' ') : '';
-}
-const isTel = (el) => el && el.matches && el.matches(TEL);
-const caretToEnd = (el) => { try { const n = el.value.length; el.setSelectionRange(n, n); } catch {} };
-// Курсор набояд дар дохили «+992 » бошад
-const keepCaret = (el) => {
-  try {
-    if (el.value.startsWith(TEL_PREFIX) && el.selectionStart === el.selectionEnd && el.selectionStart < TEL_PREFIX.length)
-      el.setSelectionRange(TEL_PREFIX.length, TEL_PREFIX.length);
-  } catch {}
+const TEL_C = {
+  tj: { code: '992', len: 9, name: 'Тоҷикистон', groups: [2, 3, 4], sample: '+992 93 123 4567' },
+  ru: { code: '7', len: 10, name: 'Россия', groups: [3, 3, 2, 2], sample: '+7 916 123 45 67' },
+  kz: { code: '7', len: 10, name: 'Қазоқистон', groups: [3, 3, 2, 2], sample: '+7 701 123 45 67' },
 };
+const telPrefix = (c) => '+' + TEL_C[c].code + ' ';
+// Кишвар аз рақам: «+7 7…» — Қазоқистон, «+7 …» ё «8 9…» — Россия, дигар — Тоҷикистон
+function telGuess(v) {
+  const s = String(v ?? '').replace(/[^\d+]/g, '');
+  if (!(/^\+7/.test(s) || /^[78]\d{10}$/.test(s))) return 'tj';
+  return /^(\+7|[78])[67]/.test(s) ? 'kz' : 'ru';
+}
+// Рақамҳои миллӣ аз матни майдон (бе рамзи кишвар); paste бо рамзи дигар кишварро иваз мекунад
+function telParse(raw, c) {
+  c = TEL_C[c] ? c : telGuess(raw);
+  let s = String(raw ?? '');
+  const m = s.match(new RegExp('\\+\\s*' + TEL_C[c].code.split('').join('\\s*'))); // рамзи намоён (як бор)
+  if (m) s = s.slice(0, m.index) + s.slice(m.index + m[0].length);
+  let d = s.replace(/\D/g, '');
+  if (d.length > TEL_C[c].len) {
+    if (/^00992\d{9}/.test(d)) { c = 'tj'; d = d.slice(5); }
+    else if (/^992\d{9}/.test(d)) { c = 'tj'; d = d.slice(3); }
+    else if (/^[78]\d{10}/.test(d)) { c = /^[78][67]/.test(d) ? 'kz' : 'ru'; d = d.slice(1); }
+  }
+  return { c, d: d.slice(0, TEL_C[c].len) };
+}
+function telFormat(c, d) {
+  const parts = []; let i = 0;
+  for (const n of TEL_C[c].groups) { if (i >= d.length) break; parts.push(d.slice(i, i + n)); i += n; }
+  return telPrefix(c) + parts.join(' ');
+}
+// Барои қимати аввала (масалан аз профил): «+992931234567» → «+992 93 123 4567»
+function fmtPhoneInput(v) { const { c, d } = telParse(v); return d ? telFormat(c, d) : ''; }
+const isTel = (el) => el && el.matches && el.matches(TEL);
+const telC = (el) => (TEL_C[el.dataset.cc] ? el.dataset.cc : (el.dataset.cc = telGuess(el.value)));
+// Рақам пурра навишта шуд? (9 ё 10 рақам)
+const telDone = (el) => { const { c, d } = telParse(el.value, telC(el)); return d.length >= TEL_C[c].len; };
+const caretToEnd = (el) => { try { const n = el.value.length; el.setSelectionRange(n, n); } catch {} };
+// Курсор набояд дар дохили рамзи кишвар бошад
+function keepCaret(el) {
+  const p = telPrefix(telC(el));
+  try {
+    if (el.value.startsWith(p) && el.selectionStart === el.selectionEnd && el.selectionStart < p.length) el.setSelectionRange(p.length, p.length);
+  } catch {}
+}
+
+// Интихоби кишвар дар чапи майдон (select-и аслӣ — дар телефон рӯйхати оддии система кушода мешавад)
+function enhanceTel(el) {
+  if (el.dataset.telReady) return;
+  el.dataset.telReady = '1';
+  const c = telC(el);
+  const box = document.createElement('span');
+  box.className = 'tel-box';
+  box.dataset.cc = c;
+  box.innerHTML = `<span class="tel-cc"><i class="flag flag-${c}"></i><b>+${TEL_C[c].code}</b>${icon('chevronDown', 14)}`
+    + `<select aria-label="Рамзи кишвар" tabindex="-1">${Object.entries(TEL_C).map(([k, x]) =>
+      `<option value="${k}"${k === c ? ' selected' : ''}>${x.name} +${x.code}</option>`).join('')}</select></span>`;
+  el.before(box);
+  box.append(el);
+  if (el.disabled) box.classList.add('off');
+  // Нишони 📞-и label.input-wrap ҷои интихобро мегирад — пинҳон; пахши label ба худи майдон равад
+  const wrap = box.closest('.input-wrap');
+  if (wrap) wrap.classList.add('has-cc');
+  const label = box.closest('label');
+  if (label) { if (!el.id) el.id = 'tel-' + Math.random().toString(36).slice(2, 8); label.htmlFor = el.id; }
+  el.placeholder = TEL_C[c].sample;
+  el.inputMode = 'numeric';
+  box.querySelector('select').addEventListener('change', (e) => setTelC(el, e.target.value, true));
+}
+function setTelC(el, c, byUser) {
+  el.dataset.cc = c;
+  const box = el.closest('.tel-box');
+  if (box) {
+    box.dataset.cc = c;
+    box.querySelector('.flag').className = 'flag flag-' + c;
+    box.querySelector('.tel-cc b').textContent = '+' + TEL_C[c].code;
+    box.querySelector('select').value = c;
+  }
+  el.placeholder = TEL_C[c].sample;
+  if (byUser) { el.value = telPrefix(c); el.focus(); caretToEnd(el); el.dispatchEvent(new Event('input', { bubbles: true })); }
+}
+const telScan = () => document.querySelectorAll('input[type="tel"]:not([data-tel-ready])').forEach(enhanceTel);
+new MutationObserver(telScan).observe(document.documentElement, { childList: true, subtree: true });
+telScan();
+
 document.addEventListener('focusin', (e) => {
   const el = e.target;
   if (!isTel(el)) return;
-  el.inputMode = 'numeric';
-  if (!el.placeholder || el.placeholder.includes('...')) el.placeholder = '+992 93 123 4567';
-  if (!phoneDigits(el.value)) { el.value = TEL_PREFIX; requestAnimationFrame(() => caretToEnd(el)); }
-  else if (fmtPhoneInput(el.value) !== el.value) el.value = fmtPhoneInput(el.value);
+  enhanceTel(el);
+  const c = telC(el), { d } = telParse(el.value, c);
+  if (!d) { el.value = telPrefix(c); requestAnimationFrame(() => caretToEnd(el)); }
+  else if (telFormat(c, d) !== el.value) el.value = telFormat(c, d);
 });
 document.addEventListener('focusout', (e) => {
   const el = e.target;
-  if (isTel(el) && !phoneDigits(el.value) && el.value) { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); }
+  if (isTel(el) && el.value && !telParse(el.value, telC(el)).d) { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); }
 });
 ['click', 'keyup'].forEach((t) => document.addEventListener(t, (e) => { if (isTel(e.target)) keepCaret(e.target); }));
 document.addEventListener('beforeinput', (e) => {
   const el = e.target;
   // Як аломат аз клавиатура; матни дарозтар (пешниҳоди клавиатура, paste) — дар «input» тоза мешавад
   if (!isTel(el) || e.inputType !== 'insertText' || !e.data || e.data.length !== 1) return;
-  if (/\D/.test(e.data)) { e.preventDefault(); return; }                       // танҳо рақам
-  if (el.selectionStart === el.selectionEnd && phoneDigits(el.value).length >= 9) e.preventDefault(); // на зиёда аз 9
+  if (/\D/.test(e.data)) { e.preventDefault(); return; }                         // танҳо рақам
+  if (el.selectionStart === el.selectionEnd && telDone(el)) e.preventDefault();  // на зиёда аз 9 / 10
 });
 // Ҳар тағйир (навиштан, paste, autofill): тоза ва формат мекунем — пеш аз дигар коркардҳо (capture)
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (!isTel(el)) return;
-  const raw = el.value, pos = el.selectionStart ?? raw.length;
-  const d = phoneDigits(raw);
-  const out = d ? fmtPhoneInput(d) : (document.activeElement === el ? TEL_PREFIX : '');
+  const c0 = telC(el), raw = el.value, pos = el.selectionStart ?? raw.length;
+  const { c, d } = telParse(raw, c0);
+  if (c !== c0) setTelC(el, c);
+  const out = d ? telFormat(c, d) : (document.activeElement === el ? telPrefix(c) : '');
   if (out === raw) return;
-  const before = Math.min(d.length, phoneDigits(raw.slice(0, pos)).length); // рақамҳо пеш аз курсор
+  const before = c !== c0 ? d.length : Math.min(d.length, telParse(raw.slice(0, pos), c).d.length); // рақамҳо пеш аз курсор
   el.value = out;
-  let i = Math.min(TEL_PREFIX.length, out.length);
-  for (let c = 0; i < out.length && c < before; i++) if (/\d/.test(out[i])) c++;
+  let i = Math.min(telPrefix(c).length, out.length);
+  for (let k = 0; i < out.length && k < before; i++) if (/\d/.test(out[i])) k++;
   try { el.setSelectionRange(i, i); } catch {}
 }, true);
 
@@ -322,8 +399,9 @@ function productCard(p, opts = {}) {
 }
 
 // Боргирии тадриҷӣ: аввал `first` маҳсулот; ҳангоми расидан ба поён — пас аз `delay` мс боз `step` то
+let lazySeq = 0;
 function lazyList(container, items, renderItem, { first = 12, step = 12, delay = 2000 } = {}) {
-  if (container._lazy) { container._lazy.io.disconnect(); clearTimeout(container._lazy.timer); container._lazy.loader.remove(); }
+  if (container._lazy) { container._lazy.io.disconnect(); clearTimeout(container._lazy.timer); container._lazy.loader.remove(); container._lazy.unhide(); }
   container.innerHTML = '';
   let shown = 0;
   const more = (n) => {
@@ -334,10 +412,22 @@ function lazyList(container, items, renderItem, { first = 12, step = 12, delay =
   const loader = document.createElement('div');
   loader.className = 'lazy-loader';
   loader.innerHTML = '<span class="spinner"></span><span>Боргирӣ...</span>';
-  const state = { loader, timer: 0, io: null };
+  const state = { loader, timer: 0, io: null, unhide() {} };
   container._lazy = state;
   if (shown >= items.length) { state.io = { disconnect() {} }; return; }
   container.after(loader);
+  // То ҳама бор нашаванд, ҳар чизи поёнӣ (бахшҳои дигар, footer) пинҳон — «Боргирӣ...» охирин чизи саҳифа аст.
+  // Менюи поёнии телефон (position: fixed) намоён мемонад.
+  const lid = 'l' + (++lazySeq);
+  for (let n = loader; n && n !== document.body; n = n.parentElement) {
+    for (let s = n.nextElementSibling; s; s = s.nextElementSibling) {
+      if (/^(SCRIPT|STYLE|TEMPLATE)$/.test(s.tagName) || s.classList.contains('lazy-hide') || s.classList.contains('tabbar')) continue;
+      if (/fixed|sticky/.test(getComputedStyle(s).position)) continue;
+      s.classList.add('lazy-hide'); s.dataset.lazy = lid;
+    }
+  }
+  // Бо нишонаи data-lazy (на бо истинод): footer-и баъдтар сохташуда ҳам дуруст кушода мешавад
+  state.unhide = () => document.querySelectorAll(`[data-lazy="${lid}"]`).forEach((el) => { el.classList.remove('lazy-hide'); delete el.dataset.lazy; });
   let busy = false;
   const near = () => loader.getBoundingClientRect().top < innerHeight + 120;
   const load = () => {
@@ -345,7 +435,7 @@ function lazyList(container, items, renderItem, { first = 12, step = 12, delay =
     busy = true;
     state.timer = setTimeout(() => {
       more(step); busy = false;
-      if (shown >= items.length) { state.io.disconnect(); loader.remove(); }
+      if (shown >= items.length) { state.io.disconnect(); loader.remove(); state.unhide(); }
       else if (near()) load();
     }, delay);
   };
@@ -462,6 +552,7 @@ async function renderLayout(opts = {}) {
   }
 
   const f = document.getElementById('footer');
+  const fLazy = f && f.dataset.lazy; // агар боргирии тадриҷӣ footer-ро пинҳон карда бошад
   if (f) f.outerHTML = `
     <footer class="footer"><div class="container">
       <div class="footer-grid">
@@ -479,6 +570,7 @@ async function renderLayout(opts = {}) {
       </div>
       <div class="footer-bottom">© ${new Date().getFullYear()} RealPhone. Ҳамаи ҳуқуқҳо ҳифз шудаанд.</div>
     </div></footer>`;
+  if (fLazy) { const nf = document.querySelector('footer.footer'); if (nf) { nf.classList.add('lazy-hide'); nf.dataset.lazy = fLazy; } }
   const sf = document.getElementById('subForm');
   if (sf) sf.onsubmit = (e) => { e.preventDefault(); sf.reset(); toast('Ташаккур! Шумо обуна шудед'); };
 

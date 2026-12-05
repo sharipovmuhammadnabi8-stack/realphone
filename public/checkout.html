@@ -7,15 +7,15 @@
   <title>Расмиёти фармоиш — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="js/i18n.js?v=1796474707"></script>
-  <link rel="stylesheet" href="css/style.css?v=1796474707">
+  <script src="js/i18n.js?v=1796491040"></script>
+  <link rel="stylesheet" href="css/style.css?v=1796491040">
 </head>
 <body>
   <div id="header"></div>
   <main class="container" id="main"></main>
   <div id="footer"></div>
 
-  <script src="js/common.js?v=1796474707"></script>
+  <script src="js/common.js?v=1796491040"></script>
   <script>
     const main = $('#main');
     const steps = (n) => `<div class="steps">${['Сабад', 'Маълумот', 'Пардохт'].map((l, i) =>
@@ -143,8 +143,9 @@
     }
 
     function phoneState() {
-      const v = ($('#phone') || {}).value || '';
-      if (!v.trim()) return { p: null, kind: PV.required ? 'unverified' : 'empty', error: 'Рақами телефонро нависед' };
+      const input = $('#phone'), v = (input || {}).value || '';
+      // Танҳо рамзи кишвар («+992 » / «+7 ») — ҳанӯз холӣ
+      if (!input || !telParse(v, telC(input)).d) return { p: null, kind: PV.required ? 'unverified' : 'empty', error: 'Рақами телефонро нависед' };
       const c = checkPhone(v);
       if (c.error) return { p: null, kind: 'bad', error: c.error };
       if (!PV.required) return { p: c.phone, kind: 'ok' };
@@ -156,7 +157,7 @@
       if (!box) return;
       const st = phoneState(), input = $('#phone');
       // Ҳангоми навиштан хато нишон намедиҳем, то рақам пурра нашавад
-      const showErr = st.kind === 'bad' && (touched || input.value.replace(/\D/g, '').length >= 12);
+      const showErr = st.kind === 'bad' && (touched || telDone(input));
       input.classList.toggle('is-bad', showErr);
       const bad = showErr ? `<small class="field-err">${icon('alert', 14)} ${esc(st.error)}</small>` : '';
       if (st.kind === 'verified') box.innerHTML = `<small class="field-ok">${icon('check', 14)} Рақам тасдиқ шудааст</small>`;
