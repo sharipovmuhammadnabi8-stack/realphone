@@ -7,7 +7,7 @@
 // Чатҳои пайвастшуда дар tg_chats нигоҳ дошта мешаванд.
 const crypto = require('crypto');
 const db = require('./db');
-const { normPhone, prettyPhone } = require('./phone');
+const { prettyPhone } = require('./phone');
 
 const TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 // Пайванд ба панели админ дар паём — танҳо аз танзимот, на аз сарлавҳаи Host-и дархост (то фишинг набошад)
@@ -237,8 +237,9 @@ async function handleContact(m) {
     await send(chatId, 'Лутфан рақами <b>худатонро</b> бо тугмаи «📱 Фиристодани рақами ман» фиристед.', 3, CONTACT_KB).catch(log);
     return;
   }
-  const raw = String(c.phone_number || '');
-  const phone = normPhone(raw.startsWith('+') ? raw : '+' + raw);
+  // Рақамро худи Telegram медиҳад (воқеӣ аст) — танҳо ба шакли +992… меорем, рамзи операторро намесанҷем
+  const digits = String(c.phone_number || '').replace(/\D/g, '');
+  const phone = digits.length >= 10 && digits.length <= 15 ? '+' + digits : null;
   if (!phone) {
     await send(chatId, 'Ин рақамро қабул карда наметавонем. Лутфан бо мағоза тамос гиред.', 3, NO_KB).catch(log);
     return;

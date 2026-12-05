@@ -57,12 +57,12 @@ const StaticAPI = (() => {
   const publicUser = (u) => u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, created_at: u.created_at };
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const num = (v) => (v === '' || v == null ? null : Number(v));
-  // Рақам: холӣ → ''; ҳамон рақами пешина → бетағйир; дигар → бояд дуруст бошад (normPhone дар common.js)
-  const PHONE_BAD = 'Рақами телефон нодуруст аст. Намуна: +992 93 123 4567';
+  // Рақам: холӣ → ''; ҳамон рақами пешина → бетағйир; дигар → бояд дуруст бошад (checkPhone дар common.js)
+  const phoneOk = (v) => { const c = checkPhone(v); return c.error ? fail(c.error) : c.phone; };
   const phoneField = (v, current) => {
     const s = String(v ?? '').trim();
     if (!s || (current != null && s === current)) return s;
-    return normPhone(s) || fail(PHONE_BAD);
+    return phoneOk(s);
   };
 
   function withCat(d, p) {
@@ -181,7 +181,7 @@ const StaticAPI = (() => {
       const u = me(d);
       if (!Array.isArray(body.items) || !body.items.length) fail('Сабад холӣ аст');
       if (!body.address || !body.phone) fail('Суроға ва телефон лозиманд');
-      const ph = normPhone(body.phone) || fail(PHONE_BAD);
+      const ph = phoneOk(body.phone);
       if (body.payment && !['cash', 'card'].includes(body.payment)) fail('Тарзи пардохти нодуруст');
       const code = String(body.coupon || '').trim().toUpperCase();
       if (code && !COUPONS[code]) fail('Купон нодуруст аст');

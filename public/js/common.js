@@ -85,7 +85,7 @@ const heartIcon = (on, size = 18) => on
 
 // ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
-if (STATIC) document.write('<script src="js/static-api.js?v=1796473228"><\/script>');
+if (STATIC) document.write('<script src="js/static-api.js?v=1796473925"><\/script>');
 
 // ---------- Ёрирасонҳо ----------
 async function api(url, opts = {}) {
@@ -101,25 +101,33 @@ async function api(url, opts = {}) {
   return data;
 }
 
-// Рақами телефон — ҳамон қоидаи сервер (phone.js); якхела нигоҳ доред
-function normPhone(s) {
+// Рақами телефон — ҳамон код дар сервер (phone.js); якхела нигоҳ доред
+const TJ_CODES = new Set(('00 01 02 03 04 05 06 07 08 09 10 11 12 17 18 19 20 21 22 27 30 31 32 33 34 35 37 38 40 44 47 48 '
+  + '50 55 66 70 71 75 77 78 80 81 87 88 89 90 91 92 93 94 95 96 97 98 99').split(' '));
+
+const PHONE_BAD = 'Рақами телефон нодуруст аст. Намуна: +992 93 123 4567';
+
+// → { phone: '+992931234567' } ё { error: 'сабаб' }
+function checkPhone(s) {
   let d = String(s ?? '').trim();
-  if (!/^\+?[\d\s().-]{7,25}$/.test(d)) return null;
+  if (!d) return { error: 'Рақами телефонро нависед' };
+  if (!/^\+?[\d\s().-]+$/.test(d)) return { error: PHONE_BAD };
   const plus = d.startsWith('+');
   d = d.replace(/\D/g, '');
-  if (!plus && d.startsWith('00')) d = d.slice(2);  // 00992…
-  if (!plus && d.length === 9) d = '992' + d;       // 93 123 4567
+  if (!plus && d.startsWith('00')) d = d.slice(2);        // 00992…
+  if (!plus && !d.startsWith('992')) d = '992' + d;       // 93 123 4567
   if (d.startsWith('992')) {
     const n = d.slice(3);
-    if (n.length !== 9) return null;
-    if (/^(\d)\1+$/.test(n)) return null;                                     // 000000000, 777777777
-    if ('0123456789'.includes(n) || '9876543210'.includes(n)) return null;    // 123456789, 987654321
-    return '+' + d;
+    if (n.length !== 9) return { error: `Пас аз +992 бояд 9 рақам бошад (ҳоло ${n.length})` };
+    if (/^(\d)\1+$/.test(n) || '0123456789'.includes(n) || '9876543210'.includes(n)) return { error: 'Ин рақам қалбакӣ аст' };
+    if (!TJ_CODES.has(n.slice(0, 2))) return { error: `Дар Тоҷикистон рамзи «${n.slice(0, 2)}» нест — рақамро санҷед` };
+    return { phone: '+' + d };
   }
-  if (!plus || d.length < 10 || d.length > 15 || d[0] === '0') return null;
-  return '+' + d;
+  if (d.length < 10 || d.length > 15 || d[0] === '0') return { error: PHONE_BAD };
+  return { phone: '+' + d };
 }
 
+const normPhone = (s) => checkPhone(s).phone || null;
 const prettyPhone = (p) => (/^\+992\d{9}$/.test(p || '') ? `+992 ${p.slice(4, 6)} ${p.slice(6, 9)} ${p.slice(9)}` : p || '');
 
 

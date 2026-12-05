@@ -7,7 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 const db = require('./db');
 const tg = require('./telegram');
-const { normPhone, PHONE_BAD } = require('./phone');
+const { checkPhone } = require('./phone');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -37,15 +37,17 @@ const httpError = (status, message) => Object.assign(new Error(message), { statu
 function phoneField(v, current) {
   const s = String(v ?? '').trim();
   if (!s || (current != null && s === current)) return s.slice(0, 30);
-  const p = normPhone(s);
-  if (!p) throw httpError(400, PHONE_BAD);
-  return p;
+  const c = checkPhone(s);
+  if (c.error) throw httpError(400, c.error);
+  return c.phone;
 }
 // Танзимоти мағоза (ҷадвали settings)
 const getSetting = async (k, def) => { const r = await db.get('SELECT value FROM settings WHERE key=?', k); return r ? r.value : def; };
 const setSetting = (k, v) => db.run('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', k, String(v));
-// Тасдиқи рақам дар Telegram ҳатмӣ аст? (пешфарз — ҳа, агар бот танзим шуда бошад)
-const phoneRequired = async () => tg.enabled && (await getSetting('verify_phone', '1')) === '1';
+// Тасдиқи иловагӣ дар Telegram ҳатмӣ аст? Пешфарз — не (на ҳамаи мизоҷон Telegram доранд);
+// санҷиши худкори рақам (шакл ва рамзи оператор) ҳамеша кор мекунад.
+const verifyOn = async () => (await getSetting('verify_phone', '0')) === '1';
+const phoneRequired = async () => tg.enabled && (await verifyOn());
 
 function setToken(res, user) {
   const token = jwt.sign({ id: user.id }, SECRET, { expiresIn: '7d' });
@@ -183,8 +185,9 @@ app.post('/api/orders', auth, wrap(async (req, res) => {
   if (couponCode && !COUPONS[couponCode]) return res.status(400).json({ error: 'Купон нодуруст аст' });
   if (!Array.isArray(items) || !items.length) return res.status(400).json({ error: 'Сабад холӣ аст' });
   if (!address || !phone) return res.status(400).json({ error: 'Суроға ва телефон лозиманд' });
-  const ph = normPhone(phone);
-  if (!ph) return res.status(400).json({ error: PHONE_BAD });
+  const pc = checkPhone(phone);
+  if (pc.error) return res.status(400).json({ error: pc.error });
+  const ph = pc.phone;
   // Рақами қалбакӣ нагузарад: мизоҷ бояд исбот кунад, ки рақам аз они ӯст (тавассути Telegram)
   if (await phoneRequired() && !(await db.get('SELECT 1 AS x FROM verified_phones WHERE user_id=? AND phone=?', req.user.id, ph)))
     return res.status(400).json({ error: 'Рақами телефонро тавассути Telegram тасдиқ кунед', code: 'PHONE_UNVERIFIED' });
@@ -285,11 +288,11 @@ app.get('/api/admin/pulse', auth, admin, wrap(async (req, res) => {
 
 // ---------- Telegram ----------
 app.get('/api/admin/telegram', auth, admin, wrap(async (req, res) =>
-  res.json({ ...(await tg.status()), verifyPhone: (await getSetting('verify_phone', '1')) === '1' })));
+  res.json({ ...(await tg.status()), verifyPhone: await verifyOn() })));
 app.put('/api/admin/settings', auth, admin, wrap(async (req, res) => {
   const b = req.body || {};
   if (b.verify_phone !== undefined) await setSetting('verify_phone', b.verify_phone ? '1' : '0');
-  res.json({ verifyPhone: (await getSetting('verify_phone', '1')) === '1' });
+  res.json({ verifyPhone: await verifyOn() });
 }));
 app.post('/api/admin/telegram/link', auth, admin, wrap(async (req, res) => {
   if (!tg.enabled) throw httpError(400, 'Токени бот (TELEGRAM_BOT_TOKEN) муқаррар нашудааст');

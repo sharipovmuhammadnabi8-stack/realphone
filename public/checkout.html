@@ -7,15 +7,15 @@
   <title>Расмиёти фармоиш — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="js/i18n.js?v=1796473228"></script>
-  <link rel="stylesheet" href="css/style.css?v=1796473228">
+  <script src="js/i18n.js?v=1796473925"></script>
+  <link rel="stylesheet" href="css/style.css?v=1796473925">
 </head>
 <body>
   <div id="header"></div>
   <main class="container" id="main"></main>
   <div id="footer"></div>
 
-  <script src="js/common.js?v=1796473228"></script>
+  <script src="js/common.js?v=1796473925"></script>
   <script>
     const main = $('#main');
     const steps = (n) => `<div class="steps">${['Сабад', 'Маълумот', 'Пардохт'].map((l, i) =>
@@ -81,7 +81,7 @@
         e.preventDefault();
         const f = Object.fromEntries(new FormData(e.target));
         const st = phoneState();
-        if (st.kind === 'bad' || st.kind === 'empty') { renderPhone(); toast(PHONE_BAD, true); $('#phone').focus(); return; }
+        if (st.kind === 'bad' || st.kind === 'empty') { touched = true; renderPhone(); toast(st.error, true); $('#phone').focus(); return; }
         if (st.kind === 'unverified') { renderPhone(); $('#phoneNote').scrollIntoView({ block: 'center', behavior: 'smooth' }); toast('Аввал рақамро дар Telegram тасдиқ кунед', true); return; }
         if (f.save) store.set('billing', { first: f.first, last: f.last, street: f.street, apt: f.apt, city: f.city, phone: f.phone });
         $('#place').disabled = true;
@@ -113,12 +113,20 @@
         Draft.save(Object.fromEntries(['first', 'last', 'street', 'apt', 'city', 'phone', 'note'].map((k) => [k, $('#form').elements[k].value])));
         if (e.target.name === 'phone') renderPhone();
       });
+      // Пас аз тарк кардани майдон: санҷиши худкор ва навиштани зебо (+992 93 123 4567)
+      $('#phone').addEventListener('blur', () => {
+        touched = true;
+        const c = checkPhone($('#phone').value);
+        if (c.phone) $('#phone').value = prettyPhone(c.phone);
+        renderPhone();
+      });
+      touched = !!$('#phone').value.trim();
       renderPhone();
     }
 
-    // ---------- Тасдиқи рақам тавассути Telegram ----------
-    const PHONE_BAD = 'Рақами телефон нодуруст аст. Намуна: +992 93 123 4567';
-    let PV = { required: false, verified: [] }; // аз сервер: тасдиқ ҳатмӣ аст? рақамҳои тасдиқшуда
+    // ---------- Санҷиши рақам: худкор (шакл ва рамзи оператор) + тасдиқи ихтиёрӣ дар Telegram ----------
+    let PV = { required: false, verified: [] }; // аз сервер: тасдиқи Telegram ҳатмӣ аст? рақамҳои тасдиқшуда
+    let touched = false; // хато пас аз тарк кардани майдон (ё пурра навиштани рақам) нишон дода мешавад
     let check = null, checkReq = null, waiting = false, waitId = 0;
 
     const Draft = {
@@ -136,20 +144,23 @@
 
     function phoneState() {
       const v = ($('#phone') || {}).value || '';
-      const p = normPhone(v);
-      if (!v.trim()) return { p, kind: PV.required ? 'unverified' : 'empty' };
-      if (!p) return { p, kind: 'bad' };
-      if (!PV.required) return { p, kind: 'ok' };
-      return { p, kind: PV.verified.includes(p) ? 'verified' : 'unverified' };
+      if (!v.trim()) return { p: null, kind: PV.required ? 'unverified' : 'empty', error: 'Рақами телефонро нависед' };
+      const c = checkPhone(v);
+      if (c.error) return { p: null, kind: 'bad', error: c.error };
+      if (!PV.required) return { p: c.phone, kind: 'ok' };
+      return { p: c.phone, kind: PV.verified.includes(c.phone) ? 'verified' : 'unverified' };
     }
 
     function renderPhone() {
       const box = $('#phoneNote');
       if (!box) return;
-      const st = phoneState();
-      const bad = st.kind === 'bad' ? `<small class="field-err">${icon('alert', 14)} ${PHONE_BAD}</small>` : '';
+      const st = phoneState(), input = $('#phone');
+      // Ҳангоми навиштан хато нишон намедиҳем, то рақам пурра нашавад
+      const showErr = st.kind === 'bad' && (touched || input.value.replace(/\D/g, '').length >= 12);
+      input.classList.toggle('is-bad', showErr);
+      const bad = showErr ? `<small class="field-err">${icon('alert', 14)} ${esc(st.error)}</small>` : '';
       if (st.kind === 'verified') box.innerHTML = `<small class="field-ok">${icon('check', 14)} Рақам тасдиқ шудааст</small>`;
-      else if (!PV.required) box.innerHTML = bad;
+      else if (!PV.required) box.innerHTML = bad || (st.kind === 'ok' ? `<small class="field-ok">${icon('check', 14)} Рақам дуруст навишта шуд</small>` : '');
       else {
         box.innerHTML = bad + `<div class="verify-box">
           <div class="vb-head"><span class="vb-ico">${icon('shield', 18)}</span>

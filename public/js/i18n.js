@@ -391,6 +391,11 @@
     'Дастрасӣ манъ аст': ['Доступ запрещён', 'Access denied', 'Kirish taqiqlangan'],
     // ---------- Тасдиқи рақами телефон ----------
     'Рақами телефон нодуруст аст. Намуна: +992 93 123 4567': ['Неверный номер телефона. Пример: +992 93 123 4567', 'Invalid phone number. Example: +992 93 123 4567', 'Telefon raqami notoʻgʻri. Namuna: +992 93 123 4567'],
+    'Рақами телефонро нависед': ['Введите номер телефона', 'Enter your phone number', 'Telefon raqamini kiriting'],
+    'Пас аз +992 бояд 9 рақам бошад (ҳоло {n})': ['После +992 должно быть 9 цифр (сейчас {n})', 'There must be 9 digits after +992 (now {n})', '+992 dan keyin 9 ta raqam boʻlishi kerak (hozir {n})'],
+    'Ин рақам қалбакӣ аст': ['Это ненастоящий номер', 'This is not a real number', 'Bu soxta raqam'],
+    'Дар Тоҷикистон рамзи «{n}» нест — рақамро санҷед': ['В Таджикистане нет кода «{n}» — проверьте номер', 'There is no “{n}” code in Tajikistan — please check the number', 'Tojikistonda «{n}» kodi yoʻq — raqamni tekshiring'],
+    'Рақам дуруст навишта шуд': ['Номер введён правильно', 'Number looks correct', 'Raqam toʻgʻri kiritildi'],
     'Аввал рақамро дар Telegram тасдиқ кунед': ['Сначала подтвердите номер в Telegram', 'Please verify your number in Telegram first', 'Avval raqamni Telegramda tasdiqlang'],
     'Рақами телефонро тавассути Telegram тасдиқ кунед': ['Подтвердите номер телефона через Telegram', 'Please verify your phone number via Telegram', 'Telefon raqamini Telegram orqali tasdiqlang'],
     'Рақам тасдиқ шудааст': ['Номер подтверждён', 'Number verified', 'Raqam tasdiqlangan'],

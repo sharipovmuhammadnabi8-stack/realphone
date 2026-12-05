@@ -8,8 +8,8 @@
   <title>Панели идора — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796473228">
-  <link rel="stylesheet" href="css/admin.css?v=1796473228">
+  <link rel="stylesheet" href="css/style.css?v=1796473925">
+  <link rel="stylesheet" href="css/admin.css?v=1796473925">
 </head>
 <body class="adm">
   <aside class="adm-side" id="side" aria-label="Менюи админ"></aside>
@@ -92,7 +92,7 @@
     </div>
   </div>
 
-  <script src="js/common.js?v=1796473228"></script>
+  <script src="js/common.js?v=1796473925"></script>
   <script>
     const panel = $('#panel');
     const modal = $('#modal');
@@ -417,7 +417,7 @@
           </div>
           <div class="tg-wait" id="tgWait" hidden><span class="spinner"></span><span>Дар Telegram тугмаи <b>Start</b>-ро пахш кунед — ин саҳифа худаш нав мешавад.</span></div>
           <label class="tg-switch"><input type="checkbox" data-verify ${t.verifyPhone ? 'checked' : ''}><span class="sw" aria-hidden="true"></span>
-            <div><b>Тасдиқи рақами мизоҷон</b><span class="sub">Пеш аз фармоиш мизоҷ рақамашро дар ҳамин бот тасдиқ мекунад — Telegram рақами воқеии ӯро мефиристад, рақами қалбакӣ гузашта наметавонад. Мизоҷи бе Telegram фармоиш дода наметавонад — агар лозим бошад, хомӯш кунед.</span></div></label>`;
+            <div><b>Тасдиқи иловагии рақам дар Telegram <span class="pill gray">ихтиёрӣ</span></b><span class="sub">Рақами ҳар мизоҷ ҳамеша худкор санҷида мешавад (шакл ва рамзи оператор). Агар инро фаъол кунед, мизоҷ пеш аз фармоиш рақамашро дар ҳамин бот низ тасдиқ мекунад — рақами қалбакӣ тамоман гузашта наметавонад, вале мизоҷи бе Telegram фармоиш дода наметавонад.</span></div></label>`;
 
         panel.innerHTML = `<div class="tg-layout">
             <section class="ac"><div class="ac-head"><h3>${icon('send', 18)} Огоҳиҳо дар Telegram</h3></div><div class="ac-body">${body}</div></section>
