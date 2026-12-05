@@ -7,6 +7,7 @@
 // Чатҳои пайвастшуда дар tg_chats нигоҳ дошта мешаванд.
 const crypto = require('crypto');
 const db = require('./db');
+const { normPhone, prettyPhone } = require('./phone');
 
 const TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 // Пайванд ба панели админ дар паём — танҳо аз танзимот, на аз сарлавҳаи Host-и дархост (то фишинг набошад)
@@ -70,7 +71,8 @@ async function getBot() {
   return bot;
 }
 
-const send = (chat_id, text, tries = 3) => call('sendMessage', { chat_id, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } }, tries);
+const send = (chat_id, text, tries = 3, extra = {}) =>
+  call('sendMessage', { chat_id, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...extra }, tries);
 const chatName = (c) => cut(c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || (c.username ? '@' + c.username : String(c.id)), 80);
 
 async function status() {
@@ -94,7 +96,7 @@ async function newLink() {
   return { code, url: `https://t.me/${username}?start=${code}`, app: `tg://resolve?domain=${username}&start=${code}`, expires_in: CODE_TTL / 1000 };
 }
 
-// То вақте ки коди истифоданашуда ҳаст, ботро гӯш мекунем
+// То вақте ки коди истифоданашуда ҳаст (пайвасти админ ё тасдиқи рақами мизоҷ), ботро гӯш мекунем
 async function watch() {
   if (watching || !TOKEN) return;
   watching = true;
@@ -102,7 +104,9 @@ async function watch() {
     for (;;) {
       let pending;
       try {
-        pending = await db.get('SELECT 1 AS x FROM tg_codes WHERE chat_id IS NULL AND expires_at > ? LIMIT 1', Date.now());
+        const now = Date.now();
+        pending = await db.get('SELECT 1 AS x FROM tg_codes WHERE chat_id IS NULL AND expires_at > ? LIMIT 1', now)
+          || await db.get('SELECT 1 AS x FROM phone_checks WHERE verified_at IS NULL AND expires_at > ? LIMIT 1', now);
       } catch {
         pending = true; // база як лаҳза дастрас нест — гӯш карданро идома медиҳем
       }
@@ -128,10 +132,24 @@ function poll(timeout = 0) {
     const updates = await call('getUpdates', { offset, timeout, allowed_updates: ['message'] });
     for (const u of updates) {
       offset = Math.max(offset, u.update_id + 1);
-      try { await handleStart(u.message); } catch (e) { log(e); }
+      try { await handleMessage(u.message); } catch (e) { log(e); }
     }
   })().finally(() => { polling = null; });
   return polling;
+}
+
+// Ҳар паёми нав: рақами фиристодашуда, «/start v_<код>» (тасдиқи рақам) ё пайвасти админ
+async function handleMessage(m) {
+  if (!m || !m.chat) return;
+  if (m.contact) return handleContact(m);
+  if (typeof m.text !== 'string') return;
+  const v = m.text.match(/^\/start(?:@\w+)?\s+v_([\w-]{8,64})\s*$/);
+  if (v) return handleVerifyStart(m, v[1]);
+  // Мизоҷ ба ҷои тугма матн навишт — боз тугмаро нишон медиҳем (на пайвасти админ!)
+  const chatId = String(m.chat.id);
+  if (await db.get('SELECT 1 AS x FROM phone_checks WHERE chat_id = ? AND verified_at IS NULL AND expires_at > ? LIMIT 1', chatId, Date.now()))
+    return askContact(chatId);
+  return handleStart(m);
 }
 
 async function handleStart(m) {
@@ -140,17 +158,19 @@ async function handleStart(m) {
   const chatId = String(m.chat.id), now = Date.now();
   const given = (m.text.match(/^\/start(?:@\w+)?\s+([\w-]{8,64})\s*$/) || [])[1];
   const known = await db.get('SELECT 1 AS x FROM tg_chats WHERE chat_id = ?', chatId);
+  // Чати мизоҷ (ягон бор рақам тасдиқ кардааст) бе код ҳеҷ гоҳ ба огоҳиҳои админ пайваст намешавад
+  const customer = await db.get('SELECT 1 AS x FROM phone_checks WHERE chat_id = ? LIMIT 1', chatId);
   let row = given ? await db.get('SELECT code FROM tg_codes WHERE code = ? AND chat_id IS NULL AND expires_at > ?', given, now) : null;
   // Баъзе барномаҳои Telegram кодро намефиристанд (ё коди кӯҳна мефиристанд): дар чати шахсӣ «/start»
   // қабул мешавад, танҳо агар дар 15 дақиқаи охир дар панел тугма пахш шуда бошад ва паём ПАС аз он омада бошад.
   // Telegram паёмҳоро то 24 соат нигоҳ медорад — «/start»-и кӯҳнаи шахси бегона пайваст намешавад.
-  if (!row && !known && m.chat.type === 'private') {
+  if (!row && !known && !customer && m.chat.type === 'private') {
     row = await db.get(`SELECT code FROM tg_codes WHERE chat_id IS NULL AND expires_at > ? AND created_at > ? AND created_at <= ?
                         ORDER BY created_at DESC LIMIT 1`, now, now - PLAIN_WINDOW, (m.date || 0) * 1000 + 5000);
   }
   if (!row) {
     await send(chatId, known ? '✅ Ин чат аллакай пайваст аст — фармоишҳои нав ба ин ҷо меоянд.'
-      : 'Салом! Ин боти огоҳиҳои мағозаи <b>RealPhone</b> аст.\nБарои пайваст шудан, дар панели админ бахши «Telegram» → «Пайваст кардани Telegram»-ро пахш кунед.').catch(log);
+      : 'Салом! Ин боти мағозаи <b>RealPhone</b> аст.\nБарои тасдиқи рақами телефон, дар саҳифаи фармоиш тугмаи «Тасдиқ дар Telegram»-ро пахш кунед.').catch(log);
     return;
   }
   // Кодро «мегирем»; агар сервери дигар онро пештар гирифта бошад — ҳеҷ кор намекунем
@@ -162,6 +182,74 @@ async function handleStart(m) {
   const waiting = (await db.get("SELECT COUNT(*) AS n FROM orders WHERE status = 'new'")).n;
   await send(chatId, '✅ <b>RealPhone пайваст шуд!</b>\nАкнун ҳар фармоиши нав фавран ба ин чат меояд.'
     + (waiting ? `\n\n📦 Ҳоло ${waiting} фармоиши нав интизори коркард аст — онҳоро дар панели админ бинед.` : '')).catch(log);
+}
+
+// ---------- Тасдиқи рақами мизоҷ ----------
+// Мизоҷ дар сайт t.me/<бот>?start=v_<код>-ро мекушояд → бот тугмаи «📱 Фиристодани рақами ман»-ро нишон медиҳад →
+// Telegram рақами ҳисоби худи ӯро мефиристад (contact.user_id === from.id). Рақами қалбакӣ ин тавр гузашта наметавонад.
+const CHECK_TTL = 30 * 60 * 1000;
+const CONTACT_KB = { reply_markup: { keyboard: [[{ text: '📱 Фиристодани рақами ман', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } };
+const NO_KB = { reply_markup: { remove_keyboard: true } };
+
+async function newPhoneCheck(userId) {
+  const { username } = await getBot();
+  const now = Date.now();
+  const code = crypto.randomBytes(12).toString('base64url');
+  await db.run('DELETE FROM phone_checks WHERE expires_at < ? OR (user_id = ? AND verified_at IS NULL)', now - 3600 * 1000, userId);
+  await db.run('INSERT INTO phone_checks (code, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)', code, userId, now, now + CHECK_TTL);
+  start();
+  return { code, url: `https://t.me/${username}?start=v_${code}`, app: `tg://resolve?domain=${username}&start=v_${code}`, expires_in: CHECK_TTL / 1000 };
+}
+
+async function phoneCheckStatus(code, userId) {
+  const r = await db.get('SELECT phone, verified_at, expires_at FROM phone_checks WHERE code = ? AND user_id = ?', String(code), userId);
+  if (r && r.verified_at) return { verified: true, phone: r.phone };
+  if (!r || r.expires_at < Date.now()) return { verified: false, expired: true };
+  start();
+  return { verified: false };
+}
+
+const askContact = (chatId) => send(chatId, '📱 <b>Тасдиқи рақами телефон — RealPhone</b>\n'
+  + 'Тугмаи «📱 Фиристодани рақами ман»-ро дар поён пахш кунед — Telegram рақами шуморо худаш мефиристад.', 3, CONTACT_KB).catch(log);
+
+async function handleVerifyStart(m, code) {
+  if (m.chat.type !== 'private') return;
+  const chatId = String(m.chat.id);
+  const r = await db.get('SELECT chat_id, verified_at, expires_at FROM phone_checks WHERE code = ?', code);
+  if (!r || r.verified_at || r.expires_at < Date.now() || (r.chat_id && r.chat_id !== chatId)) {
+    await send(chatId, '⌛ Ин пайванд дигар кор намекунад.\nБа сайт баргардед ва тугмаи «Тасдиқ дар Telegram»-ро аз нав пахш кунед.', 3, NO_KB).catch(log);
+    return;
+  }
+  await db.run('UPDATE phone_checks SET chat_id = ? WHERE code = ? AND (chat_id IS NULL OR chat_id = ?)', chatId, code, chatId);
+  await askContact(chatId);
+}
+
+async function handleContact(m) {
+  if (m.chat.type !== 'private') return;
+  const chatId = String(m.chat.id), now = Date.now(), c = m.contact;
+  const rows = await db.all('SELECT code, user_id FROM phone_checks WHERE chat_id = ? AND verified_at IS NULL AND expires_at > ?', chatId, now);
+  if (!rows.length) {
+    await send(chatId, 'Аввал дар сайт, дар саҳифаи фармоиш, тугмаи «Тасдиқ дар Telegram»-ро пахш кунед.', 3, NO_KB).catch(log);
+    return;
+  }
+  // Танҳо рақами ҳисоби худи фиристанда (на контакти шахси дигар)
+  if (!m.from || !c.user_id || String(c.user_id) !== String(m.from.id)) {
+    await send(chatId, 'Лутфан рақами <b>худатонро</b> бо тугмаи «📱 Фиристодани рақами ман» фиристед.', 3, CONTACT_KB).catch(log);
+    return;
+  }
+  const raw = String(c.phone_number || '');
+  const phone = normPhone(raw.startsWith('+') ? raw : '+' + raw);
+  if (!phone) {
+    await send(chatId, 'Ин рақамро қабул карда наметавонем. Лутфан бо мағоза тамос гиред.', 3, NO_KB).catch(log);
+    return;
+  }
+  for (const r of rows) {
+    const u = await db.run('UPDATE phone_checks SET phone = ?, verified_at = ? WHERE code = ? AND verified_at IS NULL', phone, now, r.code);
+    if (u.changes) await db.run(`INSERT INTO verified_phones (user_id, phone, verified_at) VALUES (?, ?, ?)
+                                 ON CONFLICT(user_id, phone) DO UPDATE SET verified_at = excluded.verified_at`, r.user_id, phone, now);
+  }
+  console.log('Telegram: рақам тасдиқ шуд — ' + prettyPhone(phone));
+  await send(chatId, `✅ Рақами <b>${escHtml(prettyPhone(phone))}</b> тасдиқ шуд!\nБа сайт баргардед ва фармоишро тамом кунед.`, 3, NO_KB).catch(log);
 }
 
 // Панел ҳар чанд сония мепурсад: оё ин код пайваст шуд?
@@ -200,7 +288,7 @@ function orderText(o, items) {
     `🛒 <b>Фармоиши нав №${o.id}</b>`,
     '',
     `👤 ${escHtml(cut(o.customer_name || o.user_name || '—', 80))}`,
-    `📞 ${escHtml(cut(o.phone, 40))}`,
+    `📞 ${escHtml(cut(prettyPhone(o.phone), 40))}${o.phone_ok ? ' ✅ тасдиқшуда' : ''}`,
   ];
   if (o.user_email) lines.push(`✉️ ${escHtml(cut(o.user_email, 80))}`);
   lines.push(`📍 ${escHtml(cut(o.address, 300))}`, `💳 ${o.payment === 'card' ? 'Корти бонкӣ' : 'Пули нақд'}`);
@@ -222,7 +310,7 @@ function cancelText(o, items, by) {
     ...(by === 'customer' ? ['Мизоҷ фармоишро худаш бекор кард.'] : by === 'admin' ? ['Дар панели админ бекор карда шуд.'] : []),
     '',
     `👤 ${escHtml(cut(o.customer_name || o.user_name || '—', 80))}`,
-    `📞 ${escHtml(cut(o.phone, 40))}`,
+    `📞 ${escHtml(cut(prettyPhone(o.phone), 40))}`,
   ];
   for (const i of shown) lines.push(`• ${escHtml(cut(i.name, 120))} × ${i.qty}`);
   if (items.length > shown.length) lines.push(`… ва боз ${items.length - shown.length} маҳсулот`);
@@ -237,6 +325,7 @@ async function loadOrder(orderId) {
   const o = await db.get(`SELECT o.*, u.name AS user_name, u.email AS user_email
                           FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = ?`, orderId);
   if (!o) return null;
+  o.phone_ok = !!(await db.get('SELECT 1 AS x FROM verified_phones WHERE user_id = ? AND phone = ?', o.user_id, o.phone));
   return { o, items: await db.all('SELECT name, price, qty FROM order_items WHERE order_id = ? ORDER BY id', orderId) };
 }
 
@@ -252,4 +341,5 @@ async function notifyCancel(orderId, by) {
   if (r) await broadcast(cancelText(r.o, r.items, by), 4);
 }
 
-module.exports = { enabled: !!TOKEN, start, status, newLink, checkLink, removeChat, sendTest, notifyOrder, notifyCancel, orderText, cancelText };
+module.exports = { enabled: !!TOKEN, start, status, newLink, checkLink, removeChat, sendTest, notifyOrder, notifyCancel, orderText, cancelText,
+  newPhoneCheck, phoneCheckStatus };

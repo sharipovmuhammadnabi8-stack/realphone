@@ -8,8 +8,8 @@
   <title>Панели идора — RealPhone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1796316015">
-  <link rel="stylesheet" href="css/admin.css?v=1796316015">
+  <link rel="stylesheet" href="css/style.css?v=1796473228">
+  <link rel="stylesheet" href="css/admin.css?v=1796473228">
 </head>
 <body class="adm">
   <aside class="adm-side" id="side" aria-label="Менюи админ"></aside>
@@ -92,7 +92,7 @@
     </div>
   </div>
 
-  <script src="js/common.js?v=1796316015"></script>
+  <script src="js/common.js?v=1796473228"></script>
   <script>
     const panel = $('#panel');
     const modal = $('#modal');
@@ -415,14 +415,16 @@
               : `<button class="btn" data-tab="telegram">${icon('refresh', 16)} Аз нав кӯшиш</button>`}
             ${on ? `<button class="btn btn-outline" data-tgtest>${icon('bell', 16)} Паёми санҷишӣ</button>` : ''}
           </div>
-          <div class="tg-wait" id="tgWait" hidden><span class="spinner"></span><span>Дар Telegram тугмаи <b>Start</b>-ро пахш кунед — ин саҳифа худаш нав мешавад.</span></div>`;
+          <div class="tg-wait" id="tgWait" hidden><span class="spinner"></span><span>Дар Telegram тугмаи <b>Start</b>-ро пахш кунед — ин саҳифа худаш нав мешавад.</span></div>
+          <label class="tg-switch"><input type="checkbox" data-verify ${t.verifyPhone ? 'checked' : ''}><span class="sw" aria-hidden="true"></span>
+            <div><b>Тасдиқи рақами мизоҷон</b><span class="sub">Пеш аз фармоиш мизоҷ рақамашро дар ҳамин бот тасдиқ мекунад — Telegram рақами воқеии ӯро мефиристад, рақами қалбакӣ гузашта наметавонад. Мизоҷи бе Telegram фармоиш дода наметавонад — агар лозим бошад, хомӯш кунед.</span></div></label>`;
 
         panel.innerHTML = `<div class="tg-layout">
             <section class="ac"><div class="ac-head"><h3>${icon('send', 18)} Огоҳиҳо дар Telegram</h3></div><div class="ac-body">${body}</div></section>
             <section class="ac"><div class="ac-head"><h3>${icon('message', 18)} Паём чунин менамояд</h3></div>
               <div class="ac-body"><div class="tg-preview"><div class="tg-msg">
                 <b>🛒 Фармоиши нав №125</b>
-                <p>👤 Фирӯз Раҳимов<br>📞 +992 90 123 45 67<br>📍 Душанбе, хиёбони Рӯдакӣ 5<br>💳 Пули нақд</p>
+                <p>👤 Фирӯз Раҳимов<br>📞 +992 90 123 4567 ✅ тасдиқшуда<br>📍 Душанбе, хиёбони Рӯдакӣ 5<br>💳 Пули нақд</p>
                 <p>📦 <b>Маҳсулот:</b><br>• iPhone 15 Pro 256 GB × 1 — 12 900&nbsp;смн</p>
                 <p>💰 <b>Ҳамагӣ: 12 900&nbsp;смн</b></p><time>14:32</time>
               </div></div></div></section>
@@ -740,6 +742,15 @@
     });
     // Иваз кардани ҳолати фармоиш аз ҷадвал
     panel.addEventListener('change', async (e) => {
+      const v = e.target.closest('[data-verify]');
+      if (v) {
+        try {
+          const r = await api('/api/admin/settings', { method: 'PUT', body: { verify_phone: v.checked } });
+          v.checked = r.verifyPhone;
+          toast(r.verifyPhone ? 'Тасдиқи рақам фаъол шуд' : 'Тасдиқи рақам хомӯш шуд');
+        } catch (err) { toast(err.message, true); v.checked = !v.checked; }
+        return;
+      }
       const s = e.target.closest('[data-status]'); if (!s) return;
       const o = orders.find((x) => x.id == s.dataset.status);
       if (s.value === 'cancelled' && !(await ask('Фармоишро бекор кунем?', 'Маҳсулот ба анбор бармегардад.', 'Бекор кардан'))) { s.value = o.status; return; }

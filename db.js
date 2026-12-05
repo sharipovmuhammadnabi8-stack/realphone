@@ -145,6 +145,28 @@ CREATE TABLE IF NOT EXISTS tg_codes (
   expires_at INTEGER NOT NULL,
   chat_id TEXT,
   name TEXT
+);
+-- Тасдиқи рақами мизоҷ тавассути Telegram (t.me/<бот>?start=v_<код>); вақт — ms
+CREATE TABLE IF NOT EXISTS phone_checks (
+  code TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  chat_id TEXT,
+  phone TEXT,
+  verified_at INTEGER
+);
+-- Рақамҳое, ки мизоҷ соҳиби онҳо будани худро исбот кардааст
+CREATE TABLE IF NOT EXISTS verified_phones (
+  user_id INTEGER NOT NULL,
+  phone TEXT NOT NULL,
+  verified_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, phone)
+);
+-- Танзимоти мағоза (масалан verify_phone = 1/0)
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
 );`);
 
   // Муҳоҷиратҳо: сутунҳои нав барои базаҳои кӯҳна

@@ -85,7 +85,7 @@ const heartIcon = (on, size = 18) => on
 
 // ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
-if (STATIC) document.write('<script src="js/static-api.js?v=1796316015"><\/script>');
+if (STATIC) document.write('<script src="js/static-api.js?v=1796473228"><\/script>');
 
 // ---------- Ёрирасонҳо ----------
 async function api(url, opts = {}) {
@@ -97,9 +97,31 @@ async function api(url, opts = {}) {
   }
   const res = await fetch(url, o);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Хатогӣ рух дод');
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Хатогӣ рух дод'), { code: data.code, status: res.status });
   return data;
 }
+
+// Рақами телефон — ҳамон қоидаи сервер (phone.js); якхела нигоҳ доред
+function normPhone(s) {
+  let d = String(s ?? '').trim();
+  if (!/^\+?[\d\s().-]{7,25}$/.test(d)) return null;
+  const plus = d.startsWith('+');
+  d = d.replace(/\D/g, '');
+  if (!plus && d.startsWith('00')) d = d.slice(2);  // 00992…
+  if (!plus && d.length === 9) d = '992' + d;       // 93 123 4567
+  if (d.startsWith('992')) {
+    const n = d.slice(3);
+    if (n.length !== 9) return null;
+    if (/^(\d)\1+$/.test(n)) return null;                                     // 000000000, 777777777
+    if ('0123456789'.includes(n) || '9876543210'.includes(n)) return null;    // 123456789, 987654321
+    return '+' + d;
+  }
+  if (!plus || d.length < 10 || d.length > 15 || d[0] === '0') return null;
+  return '+' + d;
+}
+
+const prettyPhone = (p) => (/^\+992\d{9}$/.test(p || '') ? `+992 ${p.slice(4, 6)} ${p.slice(6, 9)} ${p.slice(9)}` : p || '');
+
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

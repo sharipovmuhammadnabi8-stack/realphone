@@ -389,6 +389,20 @@
     'Ёфт нашуд': ['Не найдено', 'Not found', 'Topilmadi'],
     'Ном лозим аст': ['Нужно имя', 'Name is required', 'Ism kerak'],
     'Дастрасӣ манъ аст': ['Доступ запрещён', 'Access denied', 'Kirish taqiqlangan'],
+    // ---------- Тасдиқи рақами телефон ----------
+    'Рақами телефон нодуруст аст. Намуна: +992 93 123 4567': ['Неверный номер телефона. Пример: +992 93 123 4567', 'Invalid phone number. Example: +992 93 123 4567', 'Telefon raqami notoʻgʻri. Namuna: +992 93 123 4567'],
+    'Аввал рақамро дар Telegram тасдиқ кунед': ['Сначала подтвердите номер в Telegram', 'Please verify your number in Telegram first', 'Avval raqamni Telegramda tasdiqlang'],
+    'Рақами телефонро тавассути Telegram тасдиқ кунед': ['Подтвердите номер телефона через Telegram', 'Please verify your phone number via Telegram', 'Telefon raqamini Telegram orqali tasdiqlang'],
+    'Рақам тасдиқ шудааст': ['Номер подтверждён', 'Number verified', 'Raqam tasdiqlangan'],
+    'Рақам тасдиқ шуд!': ['Номер подтверждён!', 'Number verified!', 'Raqam tasdiqlandi!'],
+    'Рақамро тасдиқ кунед': ['Подтвердите номер', 'Verify your number', 'Raqamni tasdiqlang'],
+    'Ин моро аз фармоишҳои қалбакӣ муҳофизат мекунад. Telegram рақами шуморо худаш мефиристад — 10 сония.': ['Это защищает нас от фейковых заказов. Telegram сам отправит ваш номер — 10 секунд.', 'This protects us from fake orders. Telegram sends your number automatically — takes 10 seconds.', 'Bu bizni soxta buyurtmalardan himoya qiladi. Telegram raqamingizni oʻzi yuboradi — 10 soniya.'],
+    'Тасдиқ дар Telegram': ['Подтвердить в Telegram', 'Verify in Telegram', 'Telegramda tasdiqlash'],
+    'Дар Telegram тугмаи «📱 Фиристодани рақами ман»-ро пахш кунед ва ба ин саҳифа баргардед.': ['В Telegram нажмите кнопку «📱 Фиристодани рақами ман» и вернитесь на эту страницу.', 'In Telegram, tap the «📱 Фиристодани рақами ман» button, then come back to this page.', 'Telegramda «📱 Фиристодани рақами ман» tugmasini bosing va shu sahifaga qayting.'],
+    'Рақами Telegram-и шумо гузошта шуд: {s}': ['Подставлен номер вашего Telegram: {s}', 'Your Telegram number was filled in: {s}', 'Telegram raqamingiz qoʻyildi: {s}'],
+    'Тасдиқ тавассути Telegram ҳоло дастрас нест': ['Подтверждение через Telegram сейчас недоступно', 'Verification via Telegram is currently unavailable', 'Telegram orqali tasdiqlash hozircha mavjud emas'],
+    'Telegram ҳоло ҷавоб намедиҳад — каме дертар кӯшиш кунед': ['Telegram сейчас не отвечает — попробуйте чуть позже', 'Telegram is not responding — please try again shortly', 'Telegram hozir javob bermayapti — birozdan soʻng urinib koʻring'],
+    'Дар версияи демо Telegram дастрас нест': ['В демо-версии Telegram недоступен', 'Telegram is not available in the demo', 'Namoyish versiyasida Telegram mavjud emas'],
     '«{s}» дар анбор кам аст ({n} адад)': ['«{s}»: на складе осталось мало ({n} шт.)', 'Only {n} of “{s}” left in stock', '«{s}» omborda kam ({n} dona)'],
   };
 

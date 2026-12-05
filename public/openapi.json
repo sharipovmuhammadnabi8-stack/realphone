@@ -828,7 +828,8 @@
           "401": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Рақам бояд дуруст бошад (+992 ва 9 рақам). Агар тасдиқ фаъол бошад, рақам бояд аввал дар Telegram тасдиқ шуда бошад — вагарна 400 бо code: PHONE_UNVERIFIED."
       }
     },
     "/api/orders/mine": {
@@ -2111,6 +2112,180 @@
                           }
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/phone/status": {
+      "get": {
+        "tags": [
+          "Корбар"
+        ],
+        "summary": "Тасдиқи рақам ҳатмӣ аст? Рақамҳои тасдиқшудаи ман",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ҳолат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "verified": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "example": "+992931234567"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/phone/verify": {
+      "post": {
+        "tags": [
+          "Корбар"
+        ],
+        "summary": "Пайванди тасдиқи рақам дар Telegram (30 дақиқа)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Мизоҷ пайвандро мекушояд, дар бот «📱 Фиристодани рақами ман»-ро пахш мекунад; Telegram рақами ҳисоби худи ӯро мефиристад.",
+        "responses": {
+          "200": {
+            "description": "Пайванд",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "example": "https://t.me/realPone_bot?start=v_xxxx"
+                    },
+                    "app": {
+                      "type": "string"
+                    },
+                    "expires_in": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Бот танзим нашудааст"
+          },
+          "502": {
+            "description": "Telegram ҷавоб намедиҳад"
+          }
+        }
+      }
+    },
+    "/api/phone/verify/{code}": {
+      "get": {
+        "tags": [
+          "Корбар"
+        ],
+        "summary": "Оё рақам тасдиқ шуд?",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ҳолат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verified": {
+                      "type": "boolean"
+                    },
+                    "phone": {
+                      "type": "string"
+                    },
+                    "expired": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/settings": {
+      "put": {
+        "tags": [
+          "Админ"
+        ],
+        "summary": "Танзимот: тасдиқи ҳатмии рақам",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "verify_phone": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Танзимоти нав",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verifyPhone": {
+                      "type": "boolean"
                     }
                   }
                 }

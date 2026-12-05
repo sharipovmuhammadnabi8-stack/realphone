@@ -7,6 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 const db = require('./db');
 const tg = require('./telegram');
+const { normPhone, PHONE_BAD } = require('./phone');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -32,6 +33,19 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ---------- Ёрирасонҳо ----------
 const publicUser = (u) => u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, created_at: u.created_at };
 const httpError = (status, message) => Object.assign(new Error(message), { status });
+// Рақам: холӣ → ''; ҳамон рақами пешина (масалан, кӯҳна) → бетағйир; дигар → бояд дуруст бошад
+function phoneField(v, current) {
+  const s = String(v ?? '').trim();
+  if (!s || (current != null && s === current)) return s.slice(0, 30);
+  const p = normPhone(s);
+  if (!p) throw httpError(400, PHONE_BAD);
+  return p;
+}
+// Танзимоти мағоза (ҷадвали settings)
+const getSetting = async (k, def) => { const r = await db.get('SELECT value FROM settings WHERE key=?', k); return r ? r.value : def; };
+const setSetting = (k, v) => db.run('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', k, String(v));
+// Тасдиқи рақам дар Telegram ҳатмӣ аст? (пешфарз — ҳа, агар бот танзим шуда бошад)
+const phoneRequired = async () => tg.enabled && (await getSetting('verify_phone', '1')) === '1';
 
 function setToken(res, user) {
   const token = jwt.sign({ id: user.id }, SECRET, { expiresIn: '7d' });
@@ -79,10 +93,11 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   if (!name || !email || !password) return res.status(400).json({ error: 'Ном, email ва парол лозиманд' });
   if (password.length < 6) return res.status(400).json({ error: 'Парол бояд на камтар аз 6 аломат бошад' });
   const mail = String(email).trim().toLowerCase();
+  const ph = phoneField(phone);
   if (await db.get('SELECT id FROM users WHERE email=?', mail))
     return res.status(409).json({ error: 'Ин email аллакай сабт шудааст' });
   const r = await db.run('INSERT INTO users (name,email,phone,password) VALUES (?,?,?,?)',
-    String(name).trim(), mail, phone || '', bcrypt.hashSync(password, 10));
+    String(name).trim(), mail, ph, bcrypt.hashSync(password, 10));
   const user = await db.get('SELECT * FROM users WHERE id=?', r.lastInsertRowid);
   setToken(res, user);
   res.json({ user: publicUser(user) });
@@ -150,13 +165,14 @@ app.get('/api/products/:id', wrap(async (req, res) => {
 // ---------- Панели корбар ----------
 app.put('/api/me', auth, wrap(async (req, res) => {
   const { name, phone, password, newPassword } = req.body || {};
+  const ph = phone == null ? req.user.phone : phoneField(phone, req.user.phone);
   if (newPassword) {
     if (!bcrypt.compareSync(password || '', req.user.password))
       return res.status(400).json({ error: 'Пароли ҷорӣ нодуруст аст' });
     if (newPassword.length < 6) return res.status(400).json({ error: 'Пароли нав кӯтоҳ аст' });
     await db.run('UPDATE users SET password=? WHERE id=?', bcrypt.hashSync(newPassword, 10), req.user.id);
   }
-  await db.run('UPDATE users SET name=?, phone=? WHERE id=?', name || req.user.name, phone ?? req.user.phone, req.user.id);
+  await db.run('UPDATE users SET name=?, phone=? WHERE id=?', name || req.user.name, ph, req.user.id);
   res.json({ user: publicUser(await db.get('SELECT * FROM users WHERE id=?', req.user.id)) });
 }));
 
@@ -167,6 +183,11 @@ app.post('/api/orders', auth, wrap(async (req, res) => {
   if (couponCode && !COUPONS[couponCode]) return res.status(400).json({ error: 'Купон нодуруст аст' });
   if (!Array.isArray(items) || !items.length) return res.status(400).json({ error: 'Сабад холӣ аст' });
   if (!address || !phone) return res.status(400).json({ error: 'Суроға ва телефон лозиманд' });
+  const ph = normPhone(phone);
+  if (!ph) return res.status(400).json({ error: PHONE_BAD });
+  // Рақами қалбакӣ нагузарад: мизоҷ бояд исбот кунад, ки рақам аз они ӯст (тавассути Telegram)
+  if (await phoneRequired() && !(await db.get('SELECT 1 AS x FROM verified_phones WHERE user_id=? AND phone=?', req.user.id, ph)))
+    return res.status(400).json({ error: 'Рақами телефонро тавассути Telegram тасдиқ кунед', code: 'PHONE_UNVERIFIED' });
 
   const result = await db.tx(async (tx) => {
     let total = 0;
@@ -183,7 +204,7 @@ app.post('/api/orders', auth, wrap(async (req, res) => {
     total -= discount;
     const o = await tx.run(`INSERT INTO orders (user_id,total,address,phone,note,customer_name,payment,coupon,discount)
                             VALUES (?,?,?,?,?,?,?,?,?)`,
-      req.user.id, total, address, phone, note || '', customer_name || req.user.name, payment || 'cash', couponCode, discount);
+      req.user.id, total, address, ph, note || '', customer_name || req.user.name, payment || 'cash', couponCode, discount);
     for (const { p, qty } of rows) {
       await tx.run('INSERT INTO order_items (order_id,product_id,name,price,qty) VALUES (?,?,?,?,?)', o.lastInsertRowid, p.id, p.name, p.price, qty);
       await tx.run('UPDATE products SET stock = stock - ? WHERE id=?', qty, p.id);
@@ -200,6 +221,17 @@ async function withItems(orders) {
   const items = await db.all(`SELECT * FROM order_items WHERE order_id IN (${orders.map(() => '?').join(',')})`, ...orders.map((o) => o.id));
   return orders.map((o) => ({ ...o, items: items.filter((i) => i.order_id === o.id) }));
 }
+
+// ---------- Тасдиқи рақами телефон (Telegram) ----------
+app.get('/api/phone/status', auth, wrap(async (req, res) => {
+  const verified = (await db.all('SELECT phone FROM verified_phones WHERE user_id=? ORDER BY verified_at DESC', req.user.id)).map((r) => r.phone);
+  res.json({ required: await phoneRequired(), verified });
+}));
+app.post('/api/phone/verify', auth, wrap(async (req, res) => {
+  if (!tg.enabled) throw httpError(400, 'Тасдиқ тавассути Telegram ҳоло дастрас нест');
+  try { res.json(await tg.newPhoneCheck(req.user.id)); } catch (e) { throw httpError(502, 'Telegram ҳоло ҷавоб намедиҳад — каме дертар кӯшиш кунед'); }
+}));
+app.get('/api/phone/verify/:code', auth, wrap(async (req, res) => res.json(await tg.phoneCheckStatus(String(req.params.code), req.user.id))));
 
 app.get('/api/orders/mine', auth, wrap(async (req, res) => {
   res.json(await withItems(await db.all('SELECT * FROM orders WHERE user_id=? ORDER BY id DESC', req.user.id)));
@@ -252,7 +284,13 @@ app.get('/api/admin/pulse', auth, admin, wrap(async (req, res) => {
 }));
 
 // ---------- Telegram ----------
-app.get('/api/admin/telegram', auth, admin, wrap(async (req, res) => res.json(await tg.status())));
+app.get('/api/admin/telegram', auth, admin, wrap(async (req, res) =>
+  res.json({ ...(await tg.status()), verifyPhone: (await getSetting('verify_phone', '1')) === '1' })));
+app.put('/api/admin/settings', auth, admin, wrap(async (req, res) => {
+  const b = req.body || {};
+  if (b.verify_phone !== undefined) await setSetting('verify_phone', b.verify_phone ? '1' : '0');
+  res.json({ verifyPhone: (await getSetting('verify_phone', '1')) === '1' });
+}));
 app.post('/api/admin/telegram/link', auth, admin, wrap(async (req, res) => {
   if (!tg.enabled) throw httpError(400, 'Токени бот (TELEGRAM_BOT_TOKEN) муқаррар нашудааст');
   try { res.json(await tg.newLink()); } catch (e) { throw httpError(502, e.message); }
@@ -353,6 +391,7 @@ app.put('/api/admin/orders/:id', auth, admin, wrap(async (req, res) => {
   const f = {};
   for (const k of ['customer_name', 'phone', 'address', 'note']) if (b[k] !== undefined) f[k] = String(b[k]).trim().slice(0, 500);
   if (b.payment !== undefined) f.payment = b.payment === 'card' ? 'card' : 'cash';
+  if (f.phone) f.phone = phoneField(f.phone, o.phone);
   if (f.phone === '' || f.address === '') return res.status(400).json({ error: 'Телефон ва суроға лозиманд' });
   const { status } = b;
   const changeStatus = status !== undefined && status !== o.status;
@@ -385,14 +424,14 @@ app.get('/api/admin/users', auth, admin, wrap(async (req, res) => {
       FROM users u ORDER BY u.id DESC`));
 }));
 
-function userFields(b, isNew) {
+function userFields(b, isNew, cur) {
   const f = {};
   if (b.name !== undefined) { f.name = String(b.name).trim().slice(0, 100); if (!f.name) throw httpError(400, 'Ном лозим аст'); }
   if (b.email !== undefined) {
     f.email = String(b.email).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) throw httpError(400, 'Email нодуруст аст');
   }
-  if (b.phone !== undefined) f.phone = String(b.phone).trim().slice(0, 30);
+  if (b.phone !== undefined) f.phone = phoneField(b.phone, cur ? cur.phone : null);
   if (b.role !== undefined) { if (!['user', 'admin'].includes(b.role)) throw httpError(400, 'Нақши нодуруст'); f.role = b.role; }
   if (b.password) {
     if (String(b.password).length < 6) throw httpError(400, 'Парол бояд на камтар аз 6 аломат бошад');
@@ -412,8 +451,9 @@ app.post('/api/admin/users', auth, admin, wrap(async (req, res) => {
 
 app.put('/api/admin/users/:id', auth, admin, wrap(async (req, res) => {
   const id = Number(req.params.id) || 0;
-  if (!(await db.get('SELECT id FROM users WHERE id=?', id))) return res.status(404).json({ error: 'Корбар ёфт нашуд' });
-  const f = userFields(req.body || {}, false);
+  const cur = await db.get('SELECT id, phone FROM users WHERE id=?', id);
+  if (!cur) return res.status(404).json({ error: 'Корбар ёфт нашуд' });
+  const f = userFields(req.body || {}, false, cur);
   if (id === req.user.id && f.role && f.role !== 'admin') return res.status(400).json({ error: 'Нақши худро иваз карда наметавонед' });
   if (f.email && await db.get('SELECT id FROM users WHERE email=? AND id<>?', f.email, id))
     return res.status(409).json({ error: 'Ин email аллакай сабт шудааст' });
@@ -444,8 +484,9 @@ app.post('/api/messages', wrap(async (req, res) => {
   const { name, email, phone, message } = req.body || {};
   if (!name || !email || !message) return res.status(400).json({ error: 'Ном, email ва паём лозиманд' });
   if (String(message).length > 3000) return res.status(400).json({ error: 'Паём хеле дароз аст' });
+  const ph = phoneField(phone);
   const r = await db.run('INSERT INTO messages (name,email,phone,message) VALUES (?,?,?,?)',
-    String(name).trim(), String(email).trim(), phone || '', String(message).trim());
+    String(name).trim(), String(email).trim(), ph, String(message).trim());
   res.json({ id: r.lastInsertRowid });
 }));
 

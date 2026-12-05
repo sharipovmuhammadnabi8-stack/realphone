@@ -294,3 +294,14 @@ body.adm { background: #f6f3f2; --side-w: 264px; }
   .order-pop > div { flex: 1; }
   .tg-actions .btn { flex: 1 1 100%; }
 }
+
+/* Калиди «Тасдиқи рақами мизоҷон» (бахши Telegram) */
+.tg-switch { position: relative; display: flex; gap: 14px; align-items: flex-start; margin-top: 18px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; cursor: pointer; }
+.tg-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.tg-switch .sw { position: relative; flex-shrink: 0; width: 42px; height: 24px; margin-top: 1px; border-radius: 999px; background: #d9d2d0; transition: background .15s; }
+.tg-switch .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .15s; }
+.tg-switch input:checked + .sw { background: #229ed9; }
+.tg-switch input:checked + .sw::after { transform: translateX(18px); }
+.tg-switch input:focus-visible + .sw { box-shadow: 0 0 0 4px rgba(34,158,217,.25); }
+.tg-switch b { display: block; margin-bottom: 3px; }
+.tg-switch .sub { display: block; line-height: 1.45; }

@@ -57,6 +57,13 @@ const StaticAPI = (() => {
   const publicUser = (u) => u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, created_at: u.created_at };
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const num = (v) => (v === '' || v == null ? null : Number(v));
+  // Рақам: холӣ → ''; ҳамон рақами пешина → бетағйир; дигар → бояд дуруст бошад (normPhone дар common.js)
+  const PHONE_BAD = 'Рақами телефон нодуруст аст. Намуна: +992 93 123 4567';
+  const phoneField = (v, current) => {
+    const s = String(v ?? '').trim();
+    if (!s || (current != null && s === current)) return s;
+    return normPhone(s) || fail(PHONE_BAD);
+  };
 
   function withCat(d, p) {
     const c = d.categories.find((c) => c.id === p.category_id);
@@ -117,7 +124,8 @@ const StaticAPI = (() => {
       if (password.length < 6) fail('Парол бояд на камтар аз 6 аломат бошад');
       const mail = email.trim().toLowerCase();
       if (d.users.some((u) => u.email === mail)) fail('Ин email аллакай сабт шудааст');
-      const u = { id: ++d.seq.users, name: name.trim(), email: mail, phone: phone || '', password, role: 'user', created_at: now() };
+      const ph = phoneField(phone);
+      const u = { id: ++d.seq.users, name: name.trim(), email: mail, phone: ph, password, role: 'user', created_at: now() };
       d.users.push(u); save(d); setSession(u.id);
       return { user: publicUser(u) };
     }
@@ -166,13 +174,14 @@ const StaticAPI = (() => {
         u.password = body.newPassword;
       }
       if (body.name) u.name = body.name;
-      if (body.phone != null) u.phone = body.phone;
+      if (body.phone != null) u.phone = phoneField(body.phone, u.phone);
       save(d); return { user: publicUser(u) };
     }
     if (method === 'POST' && path === '/api/orders') {
       const u = me(d);
       if (!Array.isArray(body.items) || !body.items.length) fail('Сабад холӣ аст');
       if (!body.address || !body.phone) fail('Суроға ва телефон лозиманд');
+      const ph = normPhone(body.phone) || fail(PHONE_BAD);
       if (body.payment && !['cash', 'card'].includes(body.payment)) fail('Тарзи пардохти нодуруст');
       const code = String(body.coupon || '').trim().toUpperCase();
       if (code && !COUPONS[code]) fail('Купон нодуруст аст');
@@ -187,7 +196,7 @@ const StaticAPI = (() => {
       }
       const disc = code ? Math.round(total * COUPONS[code]) / 100 : 0;
       total -= disc;
-      const o = { id: ++d.seq.orders, user_id: u.id, total, status: 'new', address: body.address, phone: body.phone,
+      const o = { id: ++d.seq.orders, user_id: u.id, total, status: 'new', address: body.address, phone: ph,
         note: body.note || '', customer_name: body.customer_name || u.name, payment: body.payment || 'cash', coupon: code, discount: disc,
         created_at: now(), items: [] };
       for (const { p, qty } of items) {
@@ -215,9 +224,11 @@ const StaticAPI = (() => {
       if (!COUPONS[code]) fail('Купон нодуруст аст');
       return { code, percent: COUPONS[code] };
     }
+    if (method === 'GET' && path === '/api/phone/status') return { required: false, verified: [] };
+    if (path.startsWith('/api/phone/verify')) fail('Дар версияи демо Telegram дастрас нест');
     if (method === 'POST' && path === '/api/messages') {
       if (!body.name || !body.email || !body.message) fail('Ном, email ва паём лозиманд');
-      const msg = { id: ++d.seq.messages, name: String(body.name).trim(), email: String(body.email).trim(), phone: body.phone || '',
+      const msg = { id: ++d.seq.messages, name: String(body.name).trim(), email: String(body.email).trim(), phone: phoneField(body.phone),
         message: String(body.message).trim().slice(0, 3000), is_read: 0, created_at: now() };
       d.messages.push(msg); save(d); return { id: msg.id };
     }
@@ -304,6 +315,8 @@ const StaticAPI = (() => {
           d.orders = d.orders.filter((x) => x !== o); save(d); return { ok: true };
         }
         if (method === 'PUT') {
+          if (body.phone !== undefined && !String(body.phone).trim()) fail('Телефон ва суроға лозиманд');
+          if (body.phone !== undefined) body.phone = phoneField(body.phone, o.phone);
           for (const k of ['customer_name', 'phone', 'address', 'note']) if (body[k] !== undefined) o[k] = String(body[k]).trim().slice(0, 500);
           if (body.payment !== undefined) o.payment = body.payment === 'card' ? 'card' : 'cash';
           if (body.status !== undefined && body.status !== o.status) {
@@ -332,7 +345,7 @@ const StaticAPI = (() => {
           if (d.users.some((x) => x.email === mail && x.id !== u.id)) fail('Ин email аллакай сабт шудааст');
           u.email = mail;
         }
-        if (body.phone !== undefined) u.phone = String(body.phone).trim();
+        if (body.phone !== undefined) u.phone = phoneField(body.phone, u.phone ?? null);
         if (body.role !== undefined) { if (!['user', 'admin'].includes(body.role)) fail('Нақши нодуруст'); u.role = body.role; }
         if (body.password) { if (String(body.password).length < 6) fail('Парол бояд на камтар аз 6 аломат бошад'); u.password = String(body.password); }
       };
