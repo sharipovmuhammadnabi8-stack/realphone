@@ -20,14 +20,14 @@ if (tty) {
 const lines = [];
 let waiting = null;
 rl.on('line', (l) => { if (waiting) { const w = waiting; waiting = null; w(l); } else lines.push(l); });
-rl.on('close', () => { if (waiting) { console.log('\nБекор шуд.'); process.exit(1); } });
+let closed = false; // вуруд тамом шуд (масалан, ҳама сатрҳо якбора омаданд)
+rl.on('close', () => { closed = true; if (waiting) { console.log('\nБекор шуд.'); process.exit(1); } });
 const ask = (q, secret = false) => new Promise((resolve) => {
   const done = (a) => { hidden = false; resolve(a.trim()); };
   hidden = false;
-  rl.setPrompt(q);
-  hidden = secret;
-  rl.prompt();
-  if (lines.length) done(lines.shift()); else waiting = done;
+  if (closed) process.stdout.write(q); else { rl.setPrompt(q); hidden = secret; rl.prompt(); }
+  if (lines.length) done(lines.shift());
+  else if (closed) { console.log('\nБекор шуд.'); process.exit(1); } else waiting = done;
 });
 
 (async () => {
@@ -44,6 +44,5 @@ const ask = (q, secret = false) => new Promise((resolve) => {
   if (p1 !== p2) { console.log('\nПаролҳо якхела нестанд — аз нав кӯшиш кунед.'); process.exit(1); }
   await db.run('UPDATE users SET password=? WHERE id=?', await bcrypt.hash(p1, 10), admin.id);
   console.log(`\n✔ Пароли ${admin.email} нав шуд. Акнун дар /admin.html бо ҳамин email ва пароли нав ворид шавед.`);
-  rl.close();
   process.exit(0);
 })().catch((e) => { console.error('\nХато:', e.message); process.exit(1); });
