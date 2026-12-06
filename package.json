@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "dev": "node --env-file-if-exists=.env --watch server.js",
-    "bump": "node scripts/bump.js"
+    "bump": "node scripts/bump.js",
+    "reset-admin": "node --env-file-if-exists=.env scripts/reset-admin.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
