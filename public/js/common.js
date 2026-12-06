@@ -86,7 +86,7 @@ const heartIcon = (on, size = 18) => on
 
 // ---------- Режими GitHub Pages: сервер нест, API дар браузер ----------
 const STATIC = location.hostname.endsWith('github.io');
-if (STATIC) document.write('<script src="js/static-api.js?v=1796498577"><\/script>');
+if (STATIC) document.write('<script src="js/static-api.js?v=1796552001"><\/script>');
 
 // ---------- Ёрирасонҳо ----------
 // Интернети суст ё канда: хондан (GET) худкор то 3 бор такрор мешавад; агар ҷавоб дер ояд —
@@ -412,9 +412,9 @@ function productCard(p, opts = {}) {
     </article>`;
 }
 
-// Боргирии тадриҷӣ: аввал `first` маҳсулот; ҳангоми расидан ба поён — пас аз `delay` мс боз `step` то
+// Боргирии тадриҷӣ: аввал `first` маҳсулот; ҳангоми расидан ба поён — пас аз `delay` мс (1 сония) боз `step` то
 let lazySeq = 0;
-function lazyList(container, items, renderItem, { first = 12, step = 12, delay = 2000 } = {}) {
+function lazyList(container, items, renderItem, { first = 12, step = 12, delay = 1000 } = {}) {
   if (container._lazy) { container._lazy.io.disconnect(); clearTimeout(container._lazy.timer); container._lazy.loader.remove(); container._lazy.unhide(); }
   container.innerHTML = '';
   let shown = 0;
@@ -603,7 +603,7 @@ function initAI() {
   api('/api/ai/status').then((s) => {
     if (!s.enabled) return;
     const sc = document.createElement('script');
-    sc.src = 'js/ai-chat.js?v=1796498577';
+    sc.src = 'js/ai-chat.js?v=1796552001';
     document.body.append(sc);
   }).catch(() => {});
 }
